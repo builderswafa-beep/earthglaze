@@ -1184,7 +1184,7 @@
          SECTION 5: NEWLY LAUNCHED — BEETROOT LIP BALM
          (Flawlessly Blended High-Resolution Banner with Interactive CTA & Modal)
          ======================================================================== -->
-    <section id="soaps" class="py-16 sm:py-20 lg:py-28 bg-[#FAF7F2] relative overflow-hidden" aria-label="Newly Launched Beetroot Lip Balm">
+    <section id="soaps" class="pt-20 sm:pt-24 lg:py-28 pb-12 sm:pb-16 bg-[#FAF7F2] relative overflow-hidden scroll-mt-20" aria-label="Newly Launched Beetroot Lip Balm">
       <!-- Soft Ambient Radial Warmth for Natural Editorial Depth -->
       <div class="absolute top-1/2 right-1/4 -translate-y-1/2 w-[550px] sm:w-[750px] h-[550px] sm:h-[750px] rounded-full bg-[radial-gradient(circle,_rgba(244,233,212,0.65)_0%,_rgba(250,247,242,0)_70%)] pointer-events-none -z-0 blur-3xl" aria-hidden="true"></div>
 
@@ -1194,12 +1194,12 @@
       <div class="max-w-[1440px] w-full mx-auto px-4 sm:px-8 lg:px-12 relative z-10">
         
         <!-- Seamless 2-Column Responsive Layout - Natural Background Integration -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-center">
           
-          <!-- Column 1: Typography, Benefits, CTA (5 cols on Desktop) -->
-          <div class="lg:col-span-6 xl:col-span-5 text-left flex flex-col justify-center space-y-6">
+          <!-- Column 1: Typography, Benefits, CTA (Mobile: Sequential Order 1-9) -->
+          <div class="lg:col-span-6 xl:col-span-5 text-left flex flex-col justify-center space-y-4 sm:space-y-5">
             
-            <!-- Eyebrow Pill: NEWLY LAUNCHED with Leaf Icon -->
+            <!-- 1. Eyebrow Pill: NEWLY LAUNCHED with Leaf Icon -->
             <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#EAF2EC] border border-[#C6DEC9] shadow-2xs backdrop-blur-xs w-fit">
               <span class="w-2 h-2 rounded-full bg-[#2E6B3E] animate-pulse"></span>
               <svg class="w-3.5 h-3.5 text-[#1E3B2B] fill-current" viewBox="0 0 24 24" aria-hidden="true">
@@ -1210,9 +1210,35 @@
               </span>
             </div>
 
-            <!-- Main Heading: Beetroot (Green Serif) + Lip Balm (Amber Italic Serif with Gold Swoosh) -->
-            <div class="space-y-1">
-              <h2 class="text-4xl sm:text-5xl lg:text-[56px] xl:text-[60px] font-bold text-[#1E3B2B] tracking-tight leading-[1.06] font-serif">
+            <!-- 2. Open Balm / Sealed Jar Selector -->
+            <div class="inline-flex items-center p-1 rounded-full bg-[#EFE7D8]/80 border border-[#DECDB3] shadow-2xs w-fit" role="tablist" aria-label="Product view selector" id="balm-view-selector">
+              <button
+                type="button"
+                role="tab"
+                id="btn-view-open"
+                aria-selected="true"
+                onclick="window.setBalmView && window.setBalmView('open')"
+                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all duration-200 cursor-pointer bg-[#1E3B2B] text-white shadow-xs"
+              >
+                <span class="w-1.5 h-1.5 rounded-full bg-[#E0245E]"></span>
+                <span>Open Balm</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                id="btn-view-sealed"
+                aria-selected="false"
+                onclick="window.setBalmView && window.setBalmView('sealed')"
+                class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all duration-200 cursor-pointer text-[#1E3B2B]/75 hover:text-[#1E3B2B] hover:bg-white/50"
+              >
+                <span class="w-1.5 h-1.5 rounded-full bg-[#1E3B2B]/40"></span>
+                <span>Sealed Jar</span>
+              </button>
+            </div>
+
+            <!-- 3. Main Heading: Beetroot (Green Serif) + Lip Balm (Amber Italic Serif with Gold Swoosh) -->
+            <div class="space-y-1 pt-0.5">
+              <h2 class="text-3xl min-[390px]:text-4xl sm:text-5xl lg:text-[56px] xl:text-[60px] font-bold text-[#1E3B2B] tracking-tight leading-[1.06] font-serif">
                 Beetroot 
                 <span class="italic font-normal text-[#C28328] relative inline-block">
                   Lip Balm
@@ -1224,15 +1250,28 @@
               </h2>
             </div>
 
-            <!-- Description Copy -->
-            <p class="text-base sm:text-lg text-[#404F44] leading-relaxed font-normal max-w-lg font-['Plus_Jakarta_Sans',sans-serif]">
+            <!-- 4. Mobile Product Image (Immediately Below Heading, Large & Proportioned) -->
+            <div class="block lg:hidden w-full py-2 my-1">
+              <div class="relative mx-auto flex items-center justify-center max-w-[300px] min-[360px]:max-w-[330px] min-[390px]:max-w-[360px] sm:max-w-[440px]">
+                <img 
+                  id="mobile-balm-image"
+                  src="assets/newly_launched_product_isolated_transparent.png" 
+                  alt="EarthGlaze Beetroot Lip Balm on natural sandstone pedestal with freshly sliced beetroot and leafy bulb" 
+                  class="w-full h-auto object-contain drop-shadow-md select-none transition-all duration-300"
+                  loading="eager"
+                >
+              </div>
+            </div>
+
+            <!-- 5. Product Description Copy -->
+            <p class="text-sm min-[390px]:text-base sm:text-lg text-[#404F44] leading-relaxed font-normal max-w-lg font-['Plus_Jakarta_Sans',sans-serif]">
               Nourishing lip care with the natural goodness of beetroot. Keeps your lips soft, smooth and naturally tinted.
             </p>
 
-            <!-- 3 Benefit Badges / Pills Row -->
-            <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
+            <!-- 6. 3 Benefit Badges / Pills Row -->
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3 pt-1">
               <!-- Natural Tint -->
-              <div class="inline-flex items-center gap-2 bg-white/95 border border-[#E2D8C3] rounded-full px-4 py-2 shadow-2xs text-xs sm:text-[13px] font-semibold text-[#1E3B2B] hover:border-[#1E3B2B]/40 hover:shadow-xs transition-all">
+              <div class="inline-flex items-center gap-1.5 min-[380px]:gap-2 bg-white/95 border border-[#E2D8C3] rounded-full px-3.5 min-[380px]:px-4 py-1.5 sm:py-2 shadow-2xs text-xs sm:text-[13px] font-semibold text-[#1E3B2B] hover:border-[#1E3B2B]/40 hover:shadow-xs transition-all">
                 <svg class="w-3.5 h-3.5 text-[#E0245E] fill-current shrink-0" viewBox="0 0 20 20" aria-hidden="true">
                   <path fill-rule="evenodd" d="M10 2.5c-.8 1.1-4 5.7-4 8.5 0 2.2 1.8 4 4 4s4-1.8 4-4c0-2.8-3.2-7.4-4-8.5z" clip-rule="evenodd"/>
                 </svg>
@@ -1240,7 +1279,7 @@
               </div>
 
               <!-- Deep Moisturization -->
-              <div class="inline-flex items-center gap-2 bg-white/95 border border-[#E2D8C3] rounded-full px-4 py-2 shadow-2xs text-xs sm:text-[13px] font-semibold text-[#1E3B2B] hover:border-[#1E3B2B]/40 hover:shadow-xs transition-all">
+              <div class="inline-flex items-center gap-1.5 min-[380px]:gap-2 bg-white/95 border border-[#E2D8C3] rounded-full px-3.5 min-[380px]:px-4 py-1.5 sm:py-2 shadow-2xs text-xs sm:text-[13px] font-semibold text-[#1E3B2B] hover:border-[#1E3B2B]/40 hover:shadow-xs transition-all">
                 <svg class="w-3.5 h-3.5 text-[#0EA5E9] fill-current shrink-0" viewBox="0 0 20 20" aria-hidden="true">
                   <path fill-rule="evenodd" d="M10 2.5c-.8 1.1-4 5.7-4 8.5 0 2.2 1.8 4 4 4s4-1.8 4-4c0-2.8-3.2-7.4-4-8.5z" clip-rule="evenodd"/>
                 </svg>
@@ -1248,7 +1287,7 @@
               </div>
 
               <!-- Chemical Free -->
-              <div class="inline-flex items-center gap-2 bg-white/95 border border-[#E2D8C3] rounded-full px-4 py-2 shadow-2xs text-xs sm:text-[13px] font-semibold text-[#1E3B2B] hover:border-[#1E3B2B]/40 hover:shadow-xs transition-all">
+              <div class="inline-flex items-center gap-1.5 min-[380px]:gap-2 bg-white/95 border border-[#E2D8C3] rounded-full px-3.5 min-[380px]:px-4 py-1.5 sm:py-2 shadow-2xs text-xs sm:text-[13px] font-semibold text-[#1E3B2B] hover:border-[#1E3B2B]/40 hover:shadow-xs transition-all">
                 <svg class="w-3.5 h-3.5 text-[#C28328] shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
                 </svg>
@@ -1256,36 +1295,61 @@
               </div>
             </div>
 
-            <!-- CTA Explore Button & Trust Micro Details -->
-            <div class="flex flex-col sm:flex-row sm:items-center gap-4 pt-3">
+            <!-- 7. Price, Discount & Customer Reviews -->
+            <div class="flex flex-wrap items-center gap-2.5 sm:gap-3 text-xs sm:text-sm text-[#5C6B5E] pt-1">
+              <div class="flex items-center gap-2">
+                <span class="font-bold text-[#1E3B2B] text-lg sm:text-xl">₹249</span>
+                <span class="line-through text-stone-400 text-xs sm:text-sm">₹299</span>
+                <span class="text-emerald-800 font-bold text-[11px] bg-[#EAF2EC] border border-[#C6DEC9] px-2 py-0.5 rounded-full">
+                  17% OFF
+                </span>
+              </div>
+              <span class="text-[#8A9A8C]">•</span>
+              <div class="flex items-center gap-1">
+                <span class="text-[#C28328] font-bold">★ 4.8</span>
+                <span class="text-[#8A9A8C]">(108 reviews)</span>
+              </div>
+            </div>
+
+            <!-- 8 & 9. Action Buttons Row (Explore Range & Add to Bag) -->
+            <div class="flex flex-col sm:flex-row sm:items-center gap-3 pt-2">
+              <!-- 8. Explore the New Range button -->
               <a 
                 id="explore-soaps-btn" 
                 href="shop.html"
-                class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 py-4 px-8 sm:px-9 rounded-full bg-[#0D2D1C] hover:bg-[#1b4520] active:scale-95 text-white font-semibold text-sm sm:text-base shadow-md hover:shadow-xl transition-all duration-300 group cursor-pointer"
+                class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 py-3.5 px-7 sm:px-8 rounded-full bg-white border border-[#1E3B2B] hover:bg-[#FAF4EB] active:scale-95 text-[#1E3B2B] font-semibold text-sm sm:text-base shadow-xs hover:shadow-md transition-all duration-300 group cursor-pointer"
                 aria-label="Explore the New Beetroot Lip Balm Range"
               >
                 <span>Explore the New Range</span>
                 <span class="group-hover:translate-x-1.5 transition-transform duration-300">&rarr;</span>
               </a>
 
-              <div class="flex items-center gap-2.5 text-xs sm:text-sm text-[#5C6B5E]">
-                <span class="font-bold text-[#1E3B2B] text-base">₹250</span>
-                <span class="text-[#8A9A8C]">•</span>
-                <span class="text-[#C28328]">★ 4.8</span>
-                <span class="text-[#8A9A8C]">(108 reviews)</span>
-              </div>
+              <!-- 9. Add to Bag button -->
+              <button 
+                id="add-lip-balm-btn" 
+                type="button"
+                onclick="window.addLipBalmToCart && window.addLipBalmToCart()"
+                class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 py-3.5 px-7 sm:px-8 rounded-full bg-[#0D2D1C] hover:bg-[#1b4520] active:scale-95 text-white font-semibold text-sm sm:text-base shadow-md hover:shadow-xl transition-all duration-300 group cursor-pointer"
+                aria-label="Add Beetroot Lip Balm to Bag"
+              >
+                <svg class="w-4 h-4 text-white/90 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/>
+                </svg>
+                <span>Add to Bag</span>
+              </button>
             </div>
 
           </div>
 
-          <!-- Column 2: Right Product Showcase Visual (7 cols on Desktop, Seamlessly Sits in Background) -->
-          <div class="lg:col-span-6 xl:col-span-7 flex items-center justify-center lg:justify-end relative">
+          <!-- Column 2: Right Product Showcase Visual (Desktop Only, Unchanged Layout) -->
+          <div class="hidden lg:flex lg:col-span-6 xl:col-span-7 items-center justify-center lg:justify-end relative">
             <a 
               href="shop.html" 
               class="block relative group cursor-pointer select-none"
               aria-label="View Beetroot Lip Balm on Shop"
             >
               <img 
+                id="desktop-balm-image"
                 src="assets/newly_launched_product_isolated_transparent.png" 
                 alt="EarthGlaze Beetroot Lip Balm on natural sandstone pedestal with freshly sliced beetroot and leafy bulb" 
                 class="w-full max-w-[560px] sm:max-w-[640px] lg:max-w-[700px] xl:max-w-[760px] h-auto object-contain transform transition-transform duration-700 group-hover:scale-[1.03]"
@@ -2178,6 +2242,48 @@
 
   <!-- EarthGlaze Live CMS Hydration Client -->
   <script src="js/cms-client.js"></script>
+
+  <script>
+    window.setBalmView = function(view) {
+      const openBtn = document.getElementById('btn-view-open');
+      const sealedBtn = document.getElementById('btn-view-sealed');
+      const mobileImg = document.getElementById('mobile-balm-image');
+      const desktopImg = document.getElementById('desktop-balm-image');
+      if (!openBtn || !sealedBtn) return;
+      
+      const isOpen = view === 'open';
+      const imgSrc = isOpen ? 'assets/newly_launched_product_isolated_transparent.png' : 'assets/hero_balm_closed_canvas.png';
+      const imgAlt = isOpen 
+        ? 'EarthGlaze Beetroot Lip Balm on natural sandstone pedestal with freshly sliced beetroot and leafy bulb' 
+        : 'EarthGlaze Beetroot Lip Balm - Sealed Jar packaging';
+
+      openBtn.className = isOpen 
+        ? 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all duration-200 cursor-pointer bg-[#1E3B2B] text-white shadow-xs'
+        : 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all duration-200 cursor-pointer text-[#1E3B2B]/75 hover:text-[#1E3B2B] hover:bg-white/50';
+      
+      sealedBtn.className = !isOpen 
+        ? 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all duration-200 cursor-pointer bg-[#1E3B2B] text-white shadow-xs'
+        : 'inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs sm:text-[13px] font-semibold transition-all duration-200 cursor-pointer text-[#1E3B2B]/75 hover:text-[#1E3B2B] hover:bg-white/50';
+
+      openBtn.setAttribute('aria-selected', isOpen);
+      sealedBtn.setAttribute('aria-selected', !isOpen);
+
+      if (mobileImg) { mobileImg.src = imgSrc; mobileImg.alt = imgAlt; }
+      if (desktopImg) { desktopImg.src = imgSrc; desktopImg.alt = imgAlt; }
+    };
+
+    window.addLipBalmToCart = function() {
+      try {
+        const cart = JSON.parse(localStorage.getItem('earthglaze_cart') || '[]');
+        const existing = cart.find(i => i.product_id === 3 || i.id === 3);
+        if (existing) { existing.quantity = (existing.quantity || 1) + 1; }
+        else { cart.push({ id: 3, product_id: 3, name: 'Beetroot Lip Balm', price: 249, quantity: 1, image: 'assets/favourites_beetroot_lip_balm_hd.png' }); }
+        localStorage.setItem('earthglaze_cart', JSON.stringify(cart));
+        window.dispatchEvent(new CustomEvent('earthglaze:cart-updated'));
+        if (typeof showToast === 'function') { showToast('Beetroot Lip Balm added to bag!'); }
+      } catch (e) { console.error(e); }
+    };
+  </script>
 
   <!-- Floating Admin Dashboard Quick Access Button -->
   <a 

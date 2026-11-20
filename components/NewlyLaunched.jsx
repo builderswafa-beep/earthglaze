@@ -39,7 +39,7 @@ export default function NewlyLaunched() {
     >
       {/* Soft Ambient Warmth Layer Seamlessly Integrated with Page Canvas */}
       <div 
-        className="absolute top-1/2 right-1/4 -translate-y-1/2 w-[500px] sm:w-[650px] h-[500px] sm:h-[650px] rounded-full bg-[radial-gradient(circle,_rgba(244,233,212,0.65)_0%,_rgba(250,247,242,0)_70%)] pointer-events-none -z-0 blur-3xl"
+        className="absolute top-1/2 right-1/4 -translate-y-1/2 w-[500px] sm:w-[650px] h-[500px] sm:h-[650px] rounded-full bg-[radial-gradient(circle,_rgba(244,233,212,0.65)_0%,_rgba(250,247,242,0)_70%)] pointer-events-none -z-0 blur-3xl" 
         aria-hidden="true" 
       />
 
@@ -134,6 +134,43 @@ export default function NewlyLaunched() {
               </div>
             </div>
 
+            {/* Mobile Product Image (Immediately Below Heading, Large & Centered) */}
+            <div className="flex lg:hidden items-center justify-center relative select-none py-3">
+              <div 
+                onClick={() => setIsOpen(!isOpen)}
+                className={`product-interactive-card soap-animated-card balm-animated-card relative cursor-pointer w-full max-w-[300px] sm:max-w-[340px] transition-transform duration-500 hover:scale-[1.03] ${
+                  isOpen ? "soap-is-open is-active-center product-state-open" : ""
+                }`}
+                role="button"
+                tabIndex="0"
+                aria-label="EarthGlaze Beet Root Lip Balm - Click or hover to open"
+              >
+                <div 
+                  className="product-assembly-stage soap-assembly-stage relative flex items-center justify-center"
+                  style={{ height: '220px', width: '100%' }}
+                >
+                  <div className="product-closed-layer soap-closed-layer w-full h-full flex items-center justify-center select-none pointer-events-none">
+                    <img 
+                      src={newlyData.image_closed || "/assets/lip_balm_closed_box.png"} 
+                      alt="EARTHGLAZE Beet Root Lip Balm Sealed Jar" 
+                      className="w-full h-auto max-h-[220px] object-contain pointer-events-none drop-shadow-lg" 
+                      width="1536"
+                      height="1024"
+                    />
+                  </div>
+                  <div className="product-open-layer soap-open-layer absolute inset-0 w-full h-full flex items-center justify-center select-none pointer-events-none">
+                    <img 
+                      src={newlyData.image_open || "/assets/lipbalmopenbox.png"} 
+                      alt="EARTHGLAZE Beet Root Lip Balm Opened with Ruby Gloss Balm" 
+                      className="w-full h-auto max-h-[220px] object-contain pointer-events-none drop-shadow-xl" 
+                      width="1536"
+                      height="1024"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {/* Description Paragraph */}
             <p className="text-sm sm:text-base text-[#404F44] leading-relaxed font-normal max-w-xl font-sans">
               {newlyData.subtitle || newlyData.description || 'A luscious, velvety lip balm made with slow-infused fresh organic beetroot extract. It deeply nourishes, restores natural color and keeps your lips soft, smooth and naturally healthy.'}
@@ -194,6 +231,7 @@ export default function NewlyLaunched() {
               <Link
                 href={newlyData.cta_primary_link || "/shop"}
                 className="btn-luxury-primary inline-flex items-center justify-center gap-2 px-6 sm:px-7 py-3 rounded-full text-white font-semibold text-xs sm:text-sm group cursor-pointer"
+                aria-label="Explore the New Beetroot Lip Balm Range"
               >
                 <span>{newlyData.cta_primary_label || "Explore the New Range"}</span>
                 <span className="btn-arrow font-bold icon-hover-arrow">&rarr;</span>
@@ -229,9 +267,9 @@ export default function NewlyLaunched() {
           </div>
 
           {/* ---------------------------------------------------------------------
-              COLUMN 2: COMPACT CLEAN PRODUCT OPEN & CLOSE VIEW
+              COLUMN 2: COMPACT CLEAN PRODUCT OPEN & CLOSE VIEW (Desktop Only)
               --------------------------------------------------------------------- */}
-          <div className="lg:col-span-6 xl:col-span-7 flex items-center justify-center relative select-none py-2">
+          <div className="hidden lg:flex lg:col-span-6 xl:col-span-7 items-center justify-center relative select-none py-2">
             
             {/* Interactive Card Component */}
             <div 
