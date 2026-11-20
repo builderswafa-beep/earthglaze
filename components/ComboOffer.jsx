@@ -152,8 +152,8 @@ export default function ComboOffer() {
           
           <div className="flex flex-col lg:flex-row items-center justify-between relative z-10">
             
-            {/* Left Content Column */}
-            <div className="w-full lg:w-[48%] xl:w-[46%] p-6 sm:p-9 lg:p-11 xl:p-12 space-y-4 sm:space-y-5 text-left flex flex-col justify-center shrink-0">
+            {/* Left Content Column (Mobile: Order 2 After Image) */}
+            <div className="w-full lg:w-[48%] xl:w-[46%] px-4 min-[390px]:px-5 sm:p-9 lg:p-11 xl:p-12 pt-2 sm:pt-6 pb-6 sm:pb-9 space-y-4 sm:space-y-5 text-left flex flex-col justify-center lg:shrink-0 order-2 lg:order-1">
               
               {/* Top Tag: SIGNATURE GIFT TRIO */}
               <div>
@@ -184,30 +184,30 @@ export default function ComboOffer() {
                   </span>
                 </div>
 
-                {/* 3 Item Cards Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                {/* 3 Item Cards Grid (Single row 3-column equal-width on mobile) */}
+                <div className="grid grid-cols-3 gap-1.5 min-[390px]:gap-2 sm:gap-3 w-full">
                   {products.map((item) => {
                     const isSelected = selectedProduct === item.id;
                     return (
                       <div
                         key={item.id}
                         onClick={() => setSelectedProduct(isSelected ? null : item.id)}
-                        className={`group relative p-3 rounded-xl border transition-all duration-300 cursor-pointer select-none text-left ${
+                        className={`group relative p-2 min-[390px]:p-2.5 sm:p-3 rounded-xl border transition-all duration-300 cursor-pointer select-none text-left ${
                           isSelected 
                             ? 'bg-white border-[#163D26] shadow-sm ring-1 ring-[#163D26]/30 -translate-y-0.5' 
                             : 'bg-white/80 hover:bg-white border-[#E9DFCE] hover:border-[#163D26]/40 shadow-2xs hover:-translate-y-0.5'
                         }`}
                       >
-                        <div className="flex items-center justify-between text-[11px] font-semibold text-stone-400 mb-1">
+                        <div className="flex items-center justify-between text-[9.5px] min-[390px]:text-[10px] sm:text-[11px] font-semibold text-stone-400 mb-0.5 sm:mb-1">
                           <span className={isSelected ? 'text-[#163D26] font-bold' : 'group-hover:text-[#163D26] transition-colors'}>
                             {item.num}
                           </span>
-                          <span className="text-stone-400 text-[10.5px]">{item.weight}</span>
+                          <span className="text-stone-400 text-[9px] min-[390px]:text-[9.5px] sm:text-[10.5px]">{item.weight}</span>
                         </div>
-                        <h4 className="font-bold text-stone-800 text-xs sm:text-[13px] leading-snug group-hover:text-[#163D26] transition-colors">
+                        <h4 className="font-bold text-stone-800 text-[10.5px] min-[390px]:text-[11.5px] sm:text-[13px] leading-tight sm:leading-snug group-hover:text-[#163D26] transition-colors">
                           {item.name}
                         </h4>
-                        <p className="text-[10.5px] text-stone-500 leading-tight mt-0.5">
+                        <p className="text-[9px] min-[390px]:text-[9.5px] sm:text-[10.5px] text-stone-500 leading-tight mt-0.5">
                           {item.benefit}
                         </p>
                       </div>
@@ -284,8 +284,8 @@ export default function ComboOffer() {
 
             </div>
 
-            {/* Right Product Showcase Visual Column with Exact Hero Section Animating Setup */}
-            <div className="w-full lg:w-[52%] xl:w-[54%] flex flex-col items-center justify-center relative p-4 sm:p-6 lg:p-8 select-none">
+            {/* Right Product Showcase Visual Column with Exact Hero Section Animating Setup (Mobile: Order 1 First) */}
+            <div className="w-full lg:w-[52%] xl:w-[54%] flex flex-col items-center justify-center relative px-4 pt-5 pb-2 sm:p-6 lg:p-8 select-none order-1 lg:order-2">
               
               {/* Top Control Bar: Open / Sealed Switcher */}
               <div className="w-full flex items-center justify-between sm:justify-end gap-3 mb-2 px-2 z-20">
