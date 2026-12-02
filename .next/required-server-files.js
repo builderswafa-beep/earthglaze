@@ -105,7 +105,7 @@ self.__SERVER_FILES_MANIFEST={
         "transform": "lodash/{{member}}"
       }
     },
-    "outputFileTracingRoot": "D:\\earthglaze",
+    "outputFileTracingRoot": "D:\\antigravity earth glanze\\antigravity earth glanze",
     "enablePrerenderSourceMaps": true,
     "cacheComponents": false,
     "cacheLife": {
@@ -334,9 +334,9 @@ self.__SERVER_FILES_MANIFEST={
     "htmlLimitedBots": "[\\w-]+-Google|Google-[\\w-]+|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight",
     "bundlePagesRouterDependencies": false,
     "configFileName": "next.config.mjs",
-    "repoRoot": "D:\\earthglaze",
+    "repoRoot": "D:\\antigravity earth glanze\\antigravity earth glanze",
     "turbopack": {
-      "root": "D:\\earthglaze"
+      "root": "D:\\antigravity earth glanze\\antigravity earth glanze"
     },
     "distDirRoot": ".next",
     "_originalRedirects": [
@@ -353,7 +353,7 @@ self.__SERVER_FILES_MANIFEST={
       }
     ]
   },
-  "appDir": "D:\\earthglaze",
+  "appDir": "D:\\antigravity earth glanze\\antigravity earth glanze",
   "relativeAppDir": "",
   "files": [
     ".next\\package.json",
