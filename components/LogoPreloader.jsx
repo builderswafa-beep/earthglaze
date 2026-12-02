@@ -1,9 +1,14 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 
 export default function LogoPreloader() {
+  const pathname = usePathname();
+  const isAdminRoute = pathname?.startsWith('/admin');
+
   const [phase, setPhase] = useState(() => {
+    if (isAdminRoute) return 'done';
     if (typeof window !== 'undefined') {
       try {
         if (sessionStorage.getItem('eg_preloaded') === 'true') {
@@ -19,7 +24,11 @@ export default function LogoPreloader() {
   const preloaderLogoRef = useRef(null);
 
   useEffect(() => {
-    // If already preloaded in this session, don't run
+    // Skip preloader on admin routes or if already preloaded in this session
+    if (isAdminRoute) {
+      setPhase('done');
+      return;
+    }
     try {
       if (sessionStorage.getItem('eg_preloaded') === 'true') {
         setPhase('done');
@@ -108,7 +117,7 @@ export default function LogoPreloader() {
     };
   }, []);
 
-  if (phase === 'done') return null;
+  if (isAdminRoute || phase === 'done') return null;
 
   // Compute flight styles
   const isFlying = phase === 'flying' && targetRect;
