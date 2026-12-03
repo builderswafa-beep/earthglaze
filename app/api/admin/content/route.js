@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { DEFAULT_SITE_CONTENT } from '../../../../lib/siteContent';
+import { requireAdminRequest } from '../../../../lib/serverAuth';
 
 // In-memory runtime cache for serverless instance
 let serverContentCache = JSON.parse(JSON.stringify(DEFAULT_SITE_CONTENT));
@@ -12,6 +13,9 @@ export async function GET() {
 }
 
 export async function PUT(request) {
+  const auth = requireAdminRequest(request);
+  if (!auth.authorized) return auth.response;
+
   try {
     const body = await request.json().catch(() => ({}));
     if (body.content && typeof body.content === 'object') {

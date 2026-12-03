@@ -32,8 +32,9 @@ export function AuthProvider({ children }) {
           if (res && res.success && res.user) {
             setUser(res.user);
             localStorage.setItem('earthglaze_user', JSON.stringify(res.user));
-          } else if (!cachedUser) {
+          } else {
             localStorage.removeItem('earthglaze_token');
+            localStorage.removeItem('earthglaze_user');
             setUser(null);
           }
         } catch (err) {
