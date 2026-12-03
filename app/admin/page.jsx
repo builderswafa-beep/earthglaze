@@ -2399,6 +2399,7 @@ export default function AdminDashboardPage() {
                 { id: 'shop', label: '🛍️ Shop Catalog', path: '/shop' },
                 { id: 'contact', label: '💬 Contact Page', path: '/contact' },
                 { id: 'faq', label: '❓ FAQ Page', path: '/faq' },
+                { id: 'blog', label: '📝 Blog Detail Page', path: '/blog' },
                 { id: 'footer', label: '🦶 Footer & Global', path: '/' },
                 { id: 'navbar', label: '📢 Header & Announcement', path: '/' },
               ].map((pg) => (
@@ -2453,6 +2454,12 @@ export default function AdminDashboardPage() {
               const points = Array.isArray(currentSectionData.points) ? currentSectionData.points : [];
               const isReviewsSection = selectedCmsSection === 'reviews';
               const isFaqSection = selectedCmsSection === 'faq' || selectedCmsSection === 'questions';
+              const carouselProductIds = Array.isArray(currentSectionData.carousel_product_ids)
+                ? currentSectionData.carousel_product_ids
+                : ['goat-milk-soap', 'manjistha-soap', 'neem-soap', 'beetroot-lip-balm'];
+              const carouselProducts = products.some(product => product.slug === 'neem-soap')
+                ? products
+                : [...products, { id: 'neem-soap', slug: 'neem-soap', name: 'Neem Soap' }];
 
               // Detect all image fields present in current section
               const imageKeys = Object.keys(currentSectionData).filter(
@@ -2495,6 +2502,68 @@ export default function AdminDashboardPage() {
                           className="w-full text-xs sm:text-sm px-4 py-2.5 bg-stone-50 rounded-xl border border-stone-300 focus:outline-none focus:border-[#1E3B2B]"
                           placeholder="e.g. Natural Skincare / Pure Botanical Formulation"
                         />
+                      </div>
+                    )}
+
+                    {selectedCmsPage === 'blog' && selectedCmsSection === 'detail' && (
+                      <div className="space-y-4 rounded-2xl border border-stone-200 bg-stone-50 p-4">
+                        <h4 className="text-xs font-bold uppercase text-[#1E3B2B]">Article Details</h4>
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          {[
+                            ['date', 'Published Date'],
+                            ['read_time', 'Reading Time'],
+                            ['title_highlight', 'Highlighted Headline Text'],
+                            ['hero_alt', 'Hero Image Description'],
+                            ['routine_heading', 'Routine Heading'],
+                            ['routine_highlight', 'Highlighted Routine Heading'],
+                            ['promo_title', 'Promotion Heading'],
+                            ['promo_highlight', 'Highlighted Promotion Heading'],
+                            ['promo_cta_label', 'Promotion Button Text'],
+                            ['promo_cta_link', 'Promotion Button Link'],
+                          ].map(([field, label]) => (
+                            <label key={field} className="block text-[11px] font-bold text-stone-700">
+                              {label}
+                              <input
+                                type="text"
+                                value={currentSectionData[field] || ''}
+                                onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, field, e.target.value)}
+                                className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs"
+                              />
+                            </label>
+                          ))}
+                        </div>
+                        <label className="block text-[11px] font-bold text-stone-700">
+                          Article Introduction
+                          <textarea
+                            rows={3}
+                            value={currentSectionData.intro || ''}
+                            onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'intro', e.target.value)}
+                            className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs"
+                          />
+                        </label>
+                        <label className="block text-[11px] font-bold text-stone-700">
+                          Article Tags (comma-separated)
+                          <input
+                            type="text"
+                            value={Array.isArray(currentSectionData.tags) ? currentSectionData.tags.join(', ') : ''}
+                            onChange={(e) => handleUpdateCmsField(
+                              selectedCmsPage,
+                              selectedCmsSection,
+                              'tags',
+                              e.target.value.split(',').map(tag => tag.trim()).filter(Boolean)
+                            )}
+                            className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs"
+                          />
+                        </label>
+                        <label className="block text-[11px] font-bold text-stone-700">
+                          Promotion Description
+                          <textarea
+                            rows={2}
+                            value={currentSectionData.promo_subtitle || ''}
+                            onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'promo_subtitle', e.target.value)}
+                            className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs"
+                          />
+                        </label>
                       </div>
                     )}
 
@@ -2542,6 +2611,50 @@ export default function AdminDashboardPage() {
                               {w}
                             </span>
                           ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {'carousel_product_ids' in currentSectionData && (
+                      <div className="p-4 bg-amber-50/60 rounded-2xl border border-amber-200/80 space-y-3">
+                        <div>
+                          <h4 className="text-xs font-bold text-amber-950 uppercase">Sliding Hero Products</h4>
+                          <p className="text-xs text-stone-600 mt-1">
+                            Choose the product and display order for each of the four rotating hero cards.
+                          </p>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {Array.from({ length: 4 }, (_, index) => {
+                            const value = carouselProductIds[index] || ['goat-milk-soap', 'manjistha-soap', 'neem-soap', 'beetroot-lip-balm'][index];
+                            const options = carouselProducts.some(product => String(product.slug || product.id) === String(value))
+                              ? carouselProducts
+                              : [...carouselProducts, { id: value, slug: value, name: `Current selection (${value})` }];
+                            return (
+                              <label key={index} className="block text-[11px] font-bold text-stone-700">
+                                Card {index + 1}
+                                <select
+                                  value={value}
+                                  onChange={(e) => {
+                                    const nextIds = Array.from({ length: 4 }, (_, position) =>
+                                      carouselProductIds[position] || ['goat-milk-soap', 'manjistha-soap', 'neem-soap', 'beetroot-lip-balm'][position]
+                                    );
+                                    nextIds[index] = e.target.value;
+                                    handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'carousel_product_ids', nextIds);
+                                  }}
+                                  className="mt-1 w-full text-xs px-3 py-2.5 bg-white rounded-xl border border-stone-300"
+                                >
+                                  {options.map(product => {
+                                    const productId = product.slug || String(product.id);
+                                    return (
+                                      <option key={productId} value={productId}>
+                                        {product.name}
+                                      </option>
+                                    );
+                                  })}
+                                </select>
+                              </label>
+                            );
+                          })}
                         </div>
                       </div>
                     )}

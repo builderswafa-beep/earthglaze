@@ -2,8 +2,13 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useSiteContent } from '../../../hooks/useSiteContent';
 
-export default function BlogPostDetail({ params }) {
+export default function BlogPostDetail() {
+  const { getSection } = useSiteContent();
+  const article = getSection('blog', 'detail');
+  const routineSteps = Array.isArray(article.points) ? article.points : [];
+  const tags = Array.isArray(article.tags) ? article.tags : [];
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -53,7 +58,7 @@ export default function BlogPostDetail({ params }) {
           <Link href="/blog" className="hover:text-[#235327] transition-colors">Blog</Link>
           <span className="text-stone-400">&rsaquo;</span>
           <span className="text-[#1E3B2B] font-medium truncate max-w-[220px] sm:max-w-md">
-            A Natural Skincare Routine with EarthGlanze Essentials
+            {`${article.title || ''} ${article.title_highlight || ''}`.trim()}
           </span>
         </nav>
 
@@ -73,21 +78,23 @@ export default function BlogPostDetail({ params }) {
                 <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M17 8C8 10 5.9 16.17 3.82 21.34L5.71 22l1-2.3A4.49 4.49 0 008 20C19 20 22 3 22 3c-1 2-8 2-12 5-2 1.5-3 3.5-3 3.5 3 0 7-4 7-9z"/>
                 </svg>
-                <span>Skincare Routine</span>
+                <span>{article.eyebrow || 'Skincare Routine'}</span>
               </div>
             </div>
 
             {/* Article Headline */}
             <div className="space-y-1">
               <h1 className="text-3xl sm:text-4xl lg:text-[46px] font-serif font-bold text-[#1E3B2B] tracking-tight leading-[1.14]">
-                A Natural Skincare Routine <br className="hidden sm:inline" />
-                with <span className="italic font-normal text-[#C28328]">EarthGlanze Essentials</span>
+                {article.title}
+                <br className="hidden sm:inline" />
+                {' '}
+                <span className="italic font-normal text-[#C28328]">{article.title_highlight}</span>
               </h1>
             </div>
 
             {/* Subtitle / Excerpt */}
             <p className="text-base sm:text-lg text-[#404F44] leading-relaxed max-w-2xl font-sans">
-              A simple, natural routine using our Manjistha Soap, Goat Milk Soap and Beetroot Lip Balm for clean, nourished and healthy skin.
+              {article.subtitle}
             </p>
 
             {/* Meta Bar: Date & Read Time */}
@@ -99,7 +106,7 @@ export default function BlogPostDetail({ params }) {
                   <line x1="8" y1="2" x2="8" y2="6"/>
                   <line x1="3" y1="10" x2="21" y2="10"/>
                 </svg>
-                <span>Jun 10, 2025</span>
+                <span>{article.date}</span>
               </div>
               <span className="text-stone-300">|</span>
               <div className="flex items-center gap-1.5">
@@ -107,15 +114,15 @@ export default function BlogPostDetail({ params }) {
                   <circle cx="12" cy="12" r="10"/>
                   <polyline points="12 6 12 12 16 14"/>
                 </svg>
-                <span>5 min read</span>
+                <span>{article.read_time}</span>
               </div>
             </div>
 
             {/* Main Hero Photograph Card */}
             <div className="rounded-[24px] sm:rounded-[32px] overflow-hidden border border-[#E8DEC8]/80 shadow-[0_8px_30px_rgba(23,61,43,0.06)] bg-[#EDE5D8] group">
               <img 
-                src="/assets/blog_detail_trio_hero_hd.png" 
-                alt="EarthGlanze Natural Skincare Essentials - Manjistha Soap, Goat Milk Soap and Beetroot Lip Balm stacked on textured sandstone pedestal" 
+                src={article.image || '/assets/blog_detail_trio_hero_hd.png'}
+                alt={article.hero_alt || ''}
                 className="w-full h-auto object-cover transition-transform duration-700 group-hover:scale-[1.01]"
                 width="960"
                 height="572"
@@ -124,63 +131,29 @@ export default function BlogPostDetail({ params }) {
 
             {/* Intro Narrative */}
             <p className="text-[#374151] text-sm sm:text-base lg:text-[17px] leading-relaxed font-normal pt-2">
-              Healthy, radiant skin doesn&apos;t always need a complicated routine. With the right natural care, you can keep your skin clean, nourished and protected. Here&apos;s a simple daily routine using EarthGlanze&apos;s three natural essentials.
+              {article.intro}
             </p>
 
             {/* Section Sub-heading with Divider */}
             <div className="flex items-center gap-4 pt-4">
               <h2 className="text-2xl sm:text-3xl font-serif font-bold text-[#1E3B2B] whitespace-nowrap">
-                Your Everyday <span className="italic font-normal text-[#C28328]">Natural Routine</span>
+                {article.routine_heading}{' '}
+                <span className="italic font-normal text-[#C28328]">{article.routine_highlight}</span>
               </h2>
               <span className="w-16 sm:w-28 h-px bg-[#1E3B2B]/30 rounded-full" aria-hidden="true" />
             </div>
 
-            {/* 3-Step Routine Columns (Cleanse, Nourish, Protect) */}
+            {/* Routine steps */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-4 pt-2">
-              
-              {/* Step 1: Cleanse */}
-              <div className="flex flex-col items-center text-center p-4 group cursor-default">
-                <div className="w-15 h-15 rounded-full bg-[#E8F3E8] flex items-center justify-center text-[#1E3B2B] mb-3 group-hover:scale-110 transition-transform duration-300 shadow-2xs">
-                  <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="12" cy="12" r="9"/>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 6v6m0 0l3 3m-3-3l-3 3"/>
-                    <circle cx="9" cy="9" r="1.2" fill="currentColor"/>
-                    <circle cx="15" cy="15" r="1.5" fill="currentColor"/>
-                  </svg>
+              {routineSteps.map((step, index) => (
+                <div key={step.id || index} className="flex flex-col items-center text-center p-4 group cursor-default">
+                  <div className="w-15 h-15 rounded-full bg-[#E8F3E8] flex items-center justify-center text-[#1E3B2B] mb-3 group-hover:scale-110 transition-transform duration-300 shadow-2xs">
+                    <span className="font-serif text-lg font-bold" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                  </div>
+                  <h3 className="font-bold text-base sm:text-lg text-[#1E3B2B] mb-1.5 font-sans">{step.title || step.text}</h3>
+                  <p className="text-xs sm:text-sm text-[#4A5568] leading-relaxed max-w-[200px]">{step.desc || step.subtitle}</p>
                 </div>
-                <h3 className="font-bold text-base sm:text-lg text-[#1E3B2B] mb-1.5 font-sans">Cleanse</h3>
-                <p className="text-xs sm:text-sm text-[#4A5568] leading-relaxed max-w-[200px]">
-                  Deeply cleanse and purify with Manjistha Soap.
-                </p>
-              </div>
-
-              {/* Step 2: Nourish */}
-              <div className="flex flex-col items-center text-center p-4 group cursor-default">
-                <div className="w-15 h-15 rounded-full bg-[#E8F3E8] flex items-center justify-center text-[#1E3B2B] mb-3 group-hover:scale-110 transition-transform duration-300 shadow-2xs">
-                  <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
-                  </svg>
-                </div>
-                <h3 className="font-bold text-base sm:text-lg text-[#1E3B2B] mb-1.5 font-sans">Nourish</h3>
-                <p className="text-xs sm:text-sm text-[#4A5568] leading-relaxed max-w-[200px]">
-                  Keep your skin soft and hydrated with Goat Milk Soap.
-                </p>
-              </div>
-
-              {/* Step 3: Protect */}
-              <div className="flex flex-col items-center text-center p-4 group cursor-default">
-                <div className="w-15 h-15 rounded-full bg-[#E8F3E8] flex items-center justify-center text-[#1E3B2B] mb-3 group-hover:scale-110 transition-transform duration-300 shadow-2xs">
-                  <svg className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 12c2.5-3 6-5 9-5s6.5 2 9 5c-2.5 3-6 5-9 5s-6.5-2-9-5z"/>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12c3 1.5 5 2 7.5 2s4.5-.5 7.5-2"/>
-                  </svg>
-                </div>
-                <h3 className="font-bold text-base sm:text-lg text-[#1E3B2B] mb-1.5 font-sans">Protect</h3>
-                <p className="text-xs sm:text-sm text-[#4A5568] leading-relaxed max-w-[200px]">
-                  Lock in moisture and keep your lips naturally healthy with Beetroot Lip Balm.
-                </p>
-              </div>
-
+              ))}
             </div>
 
             {/* Inline Promotional Banner: Shop Our Natural Essentials */}
@@ -188,17 +161,18 @@ export default function BlogPostDetail({ params }) {
               <div className="grid grid-cols-1 sm:grid-cols-12 gap-6 items-center">
                 <div className="sm:col-span-7 space-y-3">
                   <h3 className="text-2xl sm:text-3xl font-serif font-bold text-[#1E3B2B] leading-tight">
-                    Shop Our <span className="italic font-normal text-[#C28328]">Natural Essentials</span>
+                    {article.promo_title}{' '}
+                    <span className="italic font-normal text-[#C28328]">{article.promo_highlight}</span>
                   </h3>
                   <p className="text-xs sm:text-sm text-[#4A5568] leading-relaxed">
-                    Explore EarthGlaze&apos;s natural skincare range, crafted for healthy, glowing skin.
+                    {article.promo_subtitle}
                   </p>
                   <div className="pt-2">
                     <Link
-                      href="/shop"
+                      href={article.promo_cta_link || '/shop'}
                       className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#0D2D1C] hover:bg-[#1a4628] active:scale-95 text-white font-semibold text-xs sm:text-sm shadow-sm transition-all duration-300"
                     >
-                      <span>Shop Now</span>
+                      <span>{article.promo_cta_label}</span>
                       <span>&rarr;</span>
                     </Link>
                   </div>
@@ -206,7 +180,7 @@ export default function BlogPostDetail({ params }) {
 
                 <div className="sm:col-span-5 flex justify-center sm:justify-end">
                   <img
-                    src="/assets/blog_detail_banner_trio_hd.png"
+                    src={article.promo_image || '/assets/blog_detail_banner_trio_hd.png'}
                     alt="EarthGlaze Natural Essentials Trio"
                     className="w-full max-w-[320px] h-auto object-contain transition-transform duration-500 group-hover:scale-105"
                   />
@@ -223,7 +197,7 @@ export default function BlogPostDetail({ params }) {
                 </svg>
                 <span>Tags:</span>
               </div>
-              {['Natural Skincare', 'Daily Routine', 'EarthGlanze', 'Skin Care Tips'].map((tag) => (
+              {tags.map((tag) => (
                 <Link
                   key={tag}
                   href={`/blog?tag=${encodeURIComponent(tag)}`}

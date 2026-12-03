@@ -4,14 +4,77 @@ import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSiteContent } from '../hooks/useSiteContent';
+import api from '../lib/api';
 
 const DEFAULT_ROTATING_WORDS = ['Artisanal.', 'Natural.', 'Pure.', 'Radiant.', 'Personal.'];
 const HERO_COUNT = 4;
+const DEFAULT_HERO_PRODUCTS = [
+  {
+    slug: 'goat-milk-soap',
+    name: 'Goat Milk Soap',
+    sale_price: 349,
+    tagline: 'Creamy Moisture Bar with Pure Goat Milk',
+    image_closed: '/assets/goatmilksoap_close_box.png',
+    image_open: '/assets/goatmilksoap_open_box.png',
+  },
+  {
+    slug: 'manjistha-soap',
+    name: 'Manjistha Soap',
+    sale_price: 349,
+    tagline: 'Herbal Cleansing for Healthy Radiant Skin',
+    image_closed: '/assets/manjistha_closed_box.png',
+    image_open: '/assets/manjistha_open_box.png',
+  },
+  {
+    slug: 'neem-soap',
+    name: 'Neem Soap',
+    sale_price: 329,
+    tagline: 'Purifying Botanical Neem Cleansing',
+    image_closed: '/assets/neem_soap_closed_box.png',
+    image_open: '/assets/neemopenbox.png',
+  },
+  {
+    slug: 'beetroot-lip-balm',
+    name: 'Beetroot Lip Balm',
+    sale_price: 249,
+    tagline: 'Deep Tinted Hydration & Nourishing Care',
+    image_closed: '/assets/lip_balm_closed_box.png',
+    image_open: '/assets/lipbalmopenbox.png',
+  },
+];
+
+function getProductGlowClass(product) {
+  if (product.slug === 'goat-milk-soap') return 'glow-goat';
+  if (product.slug === 'manjistha-soap') return 'glow-manjistha';
+  if (product.slug === 'neem-soap') return 'glow-neem';
+  if (product.slug === 'beetroot-lip-balm') return 'glow-balm';
+  return 'glow-goat';
+}
+
+function getProductImage(product, isOpen) {
+  if (product.slug === 'natural-care-combo') {
+    return product.image || product.image_closed;
+  }
+  return isOpen
+    ? product.image_open || product.image_closed || product.image
+    : product.image_closed || product.image;
+}
 
 export default function HeroSection() {
   const router = useRouter();
   const { getSection } = useSiteContent();
   const heroData = getSection('home', 'hero');
+  const [catalogProducts, setCatalogProducts] = useState(DEFAULT_HERO_PRODUCTS);
+  const selectedProductIds = Array.isArray(heroData?.carousel_product_ids)
+    ? heroData.carousel_product_ids
+    : DEFAULT_HERO_PRODUCTS.map(product => product.slug);
+  const heroProducts = Array.from({ length: HERO_COUNT }, (_, index) => {
+    const selectedId = selectedProductIds[index] || DEFAULT_HERO_PRODUCTS[index].slug;
+    return catalogProducts.find(product =>
+      String(product.slug || product.id) === String(selectedId) ||
+      String(product.id) === String(selectedId)
+    ) || DEFAULT_HERO_PRODUCTS.find(product => product.slug === selectedId) || DEFAULT_HERO_PRODUCTS[index];
+  });
   const rotatingWords = Array.isArray(heroData?.rotating_words) && heroData.rotating_words.length > 0 
     ? heroData.rotating_words 
     : DEFAULT_ROTATING_WORDS;
@@ -20,6 +83,18 @@ export default function HeroSection() {
   const [wordIndex, setWordIndex] = useState(0);
   const [windowWidth, setWindowWidth] = useState(1200);
   const autoPlayRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+    api.admin.getProducts().then((res) => {
+      if (active && res.success && Array.isArray(res.products)) {
+        setCatalogProducts([...res.products, ...DEFAULT_HERO_PRODUCTS]);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Dynamic rotating words timer
   useEffect(() => {
@@ -273,24 +348,24 @@ export default function HeroSection() {
               </svg>
             </div>
 
-            {/* Product 0: EARTHGLAZE Goat Milk Soap (Initial Center Active Product) */}
+            {/* Product 0 */}
             <div 
               data-card-index="0" 
               style={getCardStyle(0)} 
               onClick={() => selectCard(0)} 
-              className={`hero-curved-card hero-scroll-card product-interactive-card soap-animated-card absolute cursor-pointer ${isCardActive(0) ? "soap-is-open is-active-center product-state-open" : ""}`}
-              data-product-id="goat-milk-soap"
-              data-product-name="EARTHGLAZE Goat Milk Soap"
-              data-product-price="₹349"
-              data-product-desc="Creamy Moisture Bar with Pure Goat Milk"
+              className={`hero-curved-card hero-scroll-card product-interactive-card soap-animated-card absolute cursor-pointer ${heroProducts[0].slug === 'beetroot-lip-balm' ? 'balm-animated-card' : ''} ${isCardActive(0) ? "soap-is-open is-active-center product-state-open" : ""}`}
+              data-product-id={heroProducts[0].slug || heroProducts[0].id}
+              data-product-name={`EARTHGLAZE ${heroProducts[0].name}`}
+              data-product-price={`₹${heroProducts[0].sale_price || heroProducts[0].price || 0}`}
+              data-product-desc={heroProducts[0].tagline || heroProducts[0].description || ''}
               tabIndex="0"
               role="button"
-              aria-label="EARTHGLAZE Goat Milk Soap - Click to bring to centre and open"
+              aria-label={`EARTHGLAZE ${heroProducts[0].name} - Click to bring to centre and open`}
             >
-              <div className="product-pedestal-rings soap-pedestal-rings glow-goat" aria-hidden="true">
+              <div className={`product-pedestal-rings soap-pedestal-rings ${getProductGlowClass(heroProducts[0])}`} aria-hidden="true">
                 <img src="/assets/pedestal-glow-rings.svg" alt="" className="w-full h-full object-contain pointer-events-none" />
               </div>
-              <div className="product-light-rays soap-light-rays glow-goat" aria-hidden="true">
+              <div className={`product-light-rays soap-light-rays ${getProductGlowClass(heroProducts[0])}`} aria-hidden="true">
                 <img src="/assets/cream-light-rays.svg" alt="" className="w-full h-full object-contain pointer-events-none" />
               </div>
               <div className="product-lift-arrows soap-lift-arrows" aria-hidden="true">
@@ -309,33 +384,33 @@ export default function HeroSection() {
                 </div>
 
                 <div className="product-closed-layer soap-closed-layer w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src="/assets/goatmilksoap_close_box.png" alt="EARTHGLAZE Goat Milk Soap (Closed Packaging)" className="w-full h-auto object-contain pointer-events-none drop-shadow-md" />
+                  <img src={getProductImage(heroProducts[0], false)} alt={`EARTHGLAZE ${heroProducts[0].name} (Closed Packaging)`} className="w-full h-auto object-contain pointer-events-none drop-shadow-md" />
                 </div>
                 <div className="product-open-layer soap-open-layer absolute inset-0 w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src="/assets/goatmilksoap_open_box.png" alt="EARTHGLAZE Goat Milk Soap - Opened View with Creamy Bar" className="w-full h-auto object-contain pointer-events-none drop-shadow-xl" />
+                  <img src={getProductImage(heroProducts[0], true)} alt={`EARTHGLAZE ${heroProducts[0].name} - Open Packaging`} className="w-full h-auto object-contain pointer-events-none drop-shadow-xl" />
                 </div>
-                <div className="soap-inner-glow glow-goat" aria-hidden="true"></div>
+                <div className={`soap-inner-glow ${getProductGlowClass(heroProducts[0])}`} aria-hidden="true"></div>
               </div>
             </div>
 
-            {/* Product 1: EARTHGLAZE Manjistha Soap */}
+            {/* Product 1 */}
             <div 
               data-card-index="1" 
               style={getCardStyle(1)} 
               onClick={() => selectCard(1)} 
-              className={`hero-curved-card hero-scroll-card product-interactive-card soap-animated-card absolute cursor-pointer ${isCardActive(1) ? "soap-is-open is-active-center product-state-open" : ""}`}
-              data-product-id="manjistha-soap"
-              data-product-name="EARTHGLAZE Manjistha Soap"
-              data-product-price="₹349"
-              data-product-desc="Herbal Cleansing for Healthy Radiant Skin"
+              className={`hero-curved-card hero-scroll-card product-interactive-card soap-animated-card absolute cursor-pointer ${heroProducts[1].slug === 'beetroot-lip-balm' ? 'balm-animated-card' : ''} ${isCardActive(1) ? "soap-is-open is-active-center product-state-open" : ""}`}
+              data-product-id={heroProducts[1].slug || heroProducts[1].id}
+              data-product-name={`EARTHGLAZE ${heroProducts[1].name}`}
+              data-product-price={`₹${heroProducts[1].sale_price || heroProducts[1].price || 0}`}
+              data-product-desc={heroProducts[1].tagline || heroProducts[1].description || ''}
               tabIndex="0"
               role="button"
-              aria-label="EARTHGLAZE Manjistha Soap - Click to bring to centre and open"
+              aria-label={`EARTHGLAZE ${heroProducts[1].name} - Click to bring to centre and open`}
             >
-              <div className="product-pedestal-rings soap-pedestal-rings glow-manjistha" aria-hidden="true">
+              <div className={`product-pedestal-rings soap-pedestal-rings ${getProductGlowClass(heroProducts[1])}`} aria-hidden="true">
                 <img src="/assets/pedestal-glow-rings.svg" alt="" className="w-full h-full object-contain pointer-events-none" />
               </div>
-              <div className="product-light-rays soap-light-rays glow-manjistha" aria-hidden="true">
+              <div className={`product-light-rays soap-light-rays ${getProductGlowClass(heroProducts[1])}`} aria-hidden="true">
                 <img src="/assets/cream-light-rays.svg" alt="" className="w-full h-full object-contain pointer-events-none" />
               </div>
               <div className="product-lift-arrows soap-lift-arrows" aria-hidden="true">
@@ -354,33 +429,33 @@ export default function HeroSection() {
                 </div>
 
                 <div className="product-closed-layer soap-closed-layer w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src="/assets/manjistha_closed_box.png" alt="EARTHGLAZE Manjistha Soap (Closed Packaging)" className="w-full h-auto object-contain pointer-events-none drop-shadow-md" />
+                  <img src={getProductImage(heroProducts[1], false)} alt={`EARTHGLAZE ${heroProducts[1].name} (Closed Packaging)`} className="w-full h-auto object-contain pointer-events-none drop-shadow-md" />
                 </div>
                 <div className="product-open-layer soap-open-layer absolute inset-0 w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src="/assets/manjistha_open_box.png" alt="EARTHGLAZE Manjistha Soap - Opened View with Amber Bar" className="w-full h-auto object-contain pointer-events-none drop-shadow-xl" />
+                  <img src={getProductImage(heroProducts[1], true)} alt={`EARTHGLAZE ${heroProducts[1].name} - Open Packaging`} className="w-full h-auto object-contain pointer-events-none drop-shadow-xl" />
                 </div>
-                <div className="soap-inner-glow glow-manjistha" aria-hidden="true"></div>
+                <div className={`soap-inner-glow ${getProductGlowClass(heroProducts[1])}`} aria-hidden="true"></div>
               </div>
             </div>
 
-            {/* Product 2: EARTHGLAZE Neem Soap */}
+            {/* Product 2 */}
             <div 
               data-card-index="2" 
               style={getCardStyle(2)} 
               onClick={() => selectCard(2)} 
-              className={`hero-curved-card hero-scroll-card product-interactive-card soap-animated-card absolute cursor-pointer ${isCardActive(2) ? "soap-is-open is-active-center product-state-open" : ""}`}
-              data-product-id="neem-soap"
-              data-product-name="EARTHGLAZE Neem Soap"
-              data-product-price="₹329"
-              data-product-desc="Purifying Botanical Neem Cleansing"
+              className={`hero-curved-card hero-scroll-card product-interactive-card soap-animated-card absolute cursor-pointer ${heroProducts[2].slug === 'beetroot-lip-balm' ? 'balm-animated-card' : ''} ${isCardActive(2) ? "soap-is-open is-active-center product-state-open" : ""}`}
+              data-product-id={heroProducts[2].slug || heroProducts[2].id}
+              data-product-name={`EARTHGLAZE ${heroProducts[2].name}`}
+              data-product-price={`₹${heroProducts[2].sale_price || heroProducts[2].price || 0}`}
+              data-product-desc={heroProducts[2].tagline || heroProducts[2].description || ''}
               tabIndex="0"
               role="button"
-              aria-label="EARTHGLAZE Neem Soap - Click to bring to centre and open"
+              aria-label={`EARTHGLAZE ${heroProducts[2].name} - Click to bring to centre and open`}
             >
-              <div className="product-pedestal-rings soap-pedestal-rings glow-neem" aria-hidden="true">
+              <div className={`product-pedestal-rings soap-pedestal-rings ${getProductGlowClass(heroProducts[2])}`} aria-hidden="true">
                 <img src="/assets/pedestal-glow-rings.svg" alt="" className="w-full h-full object-contain pointer-events-none" />
               </div>
-              <div className="product-light-rays soap-light-rays glow-neem" aria-hidden="true">
+              <div className={`product-light-rays soap-light-rays ${getProductGlowClass(heroProducts[2])}`} aria-hidden="true">
                 <img src="/assets/cream-light-rays.svg" alt="" className="w-full h-full object-contain pointer-events-none" />
               </div>
               <div className="product-lift-arrows soap-lift-arrows" aria-hidden="true">
@@ -399,33 +474,33 @@ export default function HeroSection() {
                 </div>
 
                 <div className="product-closed-layer soap-closed-layer w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src="/assets/neem_soap_closed_box.png" alt="EARTHGLAZE Neem Soap (Closed Packaging)" className="w-full h-auto object-contain pointer-events-none drop-shadow-md" />
+                  <img src={getProductImage(heroProducts[2], false)} alt={`EARTHGLAZE ${heroProducts[2].name} (Closed Packaging)`} className="w-full h-auto object-contain pointer-events-none drop-shadow-md" />
                 </div>
                 <div className="product-open-layer soap-open-layer absolute inset-0 w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src="/assets/neemopenbox.png" alt="EARTHGLAZE Neem Soap - Opened View with Botanical Bar" className="w-full h-auto object-contain pointer-events-none drop-shadow-xl" />
+                  <img src={getProductImage(heroProducts[2], true)} alt={`EARTHGLAZE ${heroProducts[2].name} - Open Packaging`} className="w-full h-auto object-contain pointer-events-none drop-shadow-xl" />
                 </div>
-                <div className="soap-inner-glow glow-neem" aria-hidden="true"></div>
+                <div className={`soap-inner-glow ${getProductGlowClass(heroProducts[2])}`} aria-hidden="true"></div>
               </div>
             </div>
 
-            {/* Product 3: EARTHGLAZE Beet Root Lip Balm */}
+            {/* Product 3 */}
             <div 
               data-card-index="3" 
               style={getCardStyle(3)} 
               onClick={() => selectCard(3)} 
-              className={`hero-curved-card hero-scroll-card product-interactive-card soap-animated-card balm-animated-card absolute cursor-pointer ${isCardActive(3) ? "soap-is-open is-active-center product-state-open" : ""}`}
-              data-product-id="beetroot-lip-balm"
-              data-product-name="EARTHGLAZE Beet Root Lip Balm"
-              data-product-price="₹249"
-              data-product-desc="Deep Tinted Hydration & Nourishing Care"
+              className={`hero-curved-card hero-scroll-card product-interactive-card soap-animated-card ${heroProducts[3].slug === 'beetroot-lip-balm' ? 'balm-animated-card' : ''} absolute cursor-pointer ${isCardActive(3) ? "soap-is-open is-active-center product-state-open" : ""}`}
+              data-product-id={heroProducts[3].slug || heroProducts[3].id}
+              data-product-name={`EARTHGLAZE ${heroProducts[3].name}`}
+              data-product-price={`₹${heroProducts[3].sale_price || heroProducts[3].price || 0}`}
+              data-product-desc={heroProducts[3].tagline || heroProducts[3].description || ''}
               tabIndex="0"
               role="button"
-              aria-label="EARTHGLAZE Beet Root Lip Balm - Click to bring to centre and open"
+              aria-label={`EARTHGLAZE ${heroProducts[3].name} - Click to bring to centre and open`}
             >
-              <div className="product-pedestal-rings soap-pedestal-rings glow-balm" aria-hidden="true">
+              <div className={`product-pedestal-rings soap-pedestal-rings ${getProductGlowClass(heroProducts[3])}`} aria-hidden="true">
                 <img src="/assets/pedestal-glow-rings.svg" alt="" className="w-full h-full object-contain pointer-events-none" />
               </div>
-              <div className="product-light-rays soap-light-rays glow-balm" aria-hidden="true">
+              <div className={`product-light-rays soap-light-rays ${getProductGlowClass(heroProducts[3])}`} aria-hidden="true">
                 <img src="/assets/cream-light-rays.svg" alt="" className="w-full h-full object-contain pointer-events-none" />
               </div>
               <div className="product-lift-arrows soap-lift-arrows" aria-hidden="true">
@@ -444,12 +519,12 @@ export default function HeroSection() {
                 </div>
 
                 <div className="product-closed-layer soap-closed-layer w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src="/assets/lip_balm_closed_box.png" alt="EARTHGLAZE Beet Root Lip Balm (Closed Packaging)" className="w-full h-auto object-contain pointer-events-none drop-shadow-md" />
+                  <img src={getProductImage(heroProducts[3], false)} alt={`EARTHGLAZE ${heroProducts[3].name} (Closed Packaging)`} className="w-full h-auto object-contain pointer-events-none drop-shadow-md" />
                 </div>
                 <div className="product-open-layer soap-open-layer absolute inset-0 w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src="/assets/lipbalmopenbox.png" alt="EARTHGLAZE Beet Root Lip Balm - Opened View with Ruby Gloss Balm" className="w-full h-auto object-contain pointer-events-none drop-shadow-xl" />
+                  <img src={getProductImage(heroProducts[3], true)} alt={`EARTHGLAZE ${heroProducts[3].name} - Open Packaging`} className="w-full h-auto object-contain pointer-events-none drop-shadow-xl" />
                 </div>
-                <div className="soap-inner-glow glow-balm" aria-hidden="true"></div>
+                <div className={`soap-inner-glow ${getProductGlowClass(heroProducts[3])}`} aria-hidden="true"></div>
               </div>
             </div>
 
