@@ -9,6 +9,62 @@ const fs = require('fs');
 const rootDir = path.resolve(__dirname);
 const port = parseInt(process.env.PORT, 10) || 3000;
 
+const MIME_TYPES = {
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.ttf': 'font/ttf',
+};
+
+function tryServeStatic(req, res) {
+  try {
+    const urlPath = (req.url || '/').split('?')[0];
+    let filePath = null;
+    let cacheControl = 'public, max-age=3600';
+
+    if (urlPath.startsWith('/_next/static/')) {
+      const rel = decodeURIComponent(urlPath.slice('/_next/static/'.length));
+      if (!rel.includes('..')) {
+        filePath = path.join(rootDir, '.next', 'static', rel);
+        cacheControl = 'public, max-age=31536000, immutable';
+      }
+    } else if (urlPath.startsWith('/assets/')) {
+      const rel = decodeURIComponent(urlPath.slice('/assets/'.length));
+      if (!rel.includes('..')) {
+        filePath = path.join(rootDir, 'public', 'assets', rel);
+        cacheControl = 'public, max-age=86400';
+      }
+    }
+
+    if (!filePath || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+      return false;
+    }
+
+    const ext = path.extname(filePath).toLowerCase();
+    const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+    const data = fs.readFileSync(filePath);
+    res.writeHead(200, {
+      'Content-Type': contentType,
+      'Content-Length': data.length,
+      'Cache-Control': cacheControl,
+    });
+    res.end(req.method === 'HEAD' ? undefined : data);
+    return true;
+  } catch (err) {
+    console.error('[EarthGlaze Server] Static file error:', err.message);
+    return false;
+  }
+}
+
 // 1. Sanitize required-server-files.json if needed (Linux path normalization)
 const reqServerFilesPath = path.join(rootDir, '.next', 'required-server-files.json');
 if (fs.existsSync(reqServerFilesPath)) {
@@ -69,6 +125,11 @@ app.prepare()
           'Content-Type': 'text/plain',
         });
         return res.end(`Redirecting to ${targetUrl}`);
+      }
+
+      // Serve _next/static and public/assets directly without zlib/threadpool overhead
+      if ((req.method === 'GET' || req.method === 'HEAD') && tryServeStatic(req, res)) {
+        return;
       }
 
       handle(req, res);

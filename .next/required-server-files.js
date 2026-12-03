@@ -22,7 +22,7 @@ self.__SERVER_FILES_MANIFEST={
     ],
     "instrumentationClientInject": [],
     "poweredByHeader": true,
-    "compress": true,
+    "compress": false,
     "images": {
       "deviceSizes": [
         640,
