@@ -4,7 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../lib/api';
-import { DEFAULT_SITE_CONTENT } from '../../lib/siteContent';
+import { DEFAULT_SITE_CONTENT, saveStoredContent } from '../../lib/siteContent';
 
 export default function AdminDashboardPage() {
   const { user, loading: authLoading, isAdmin, login, logout } = useAuth();
@@ -482,10 +482,11 @@ export default function AdminDashboardPage() {
     setSavingCms(true);
     try {
       const res = await api.admin.saveAllContent(siteContent);
-      if (res.success) {
+      if (res && res.success) {
+        saveStoredContent(siteContent);
         notify('Page sections, images, and points saved to live store!');
       } else {
-        notify(res.message || 'Saved locally.', 'success');
+        notify(res?.message || 'Failed to save CMS changes. Please sign in again.', 'error');
       }
     } catch (e) {
       notify('Failed to save CMS changes', 'error');

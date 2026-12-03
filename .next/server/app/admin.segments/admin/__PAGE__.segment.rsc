@@ -1,7 +1,7 @@
 1:"$Sreact.fragment"
 2:"/_next/static/chunks/2imp6kj6xhr8p.js"
 3:"/_next/static/chunks/2xwq2viw46fr8.js"
-4:"/_next/static/chunks/0wkqqutlv9tj8.js"
+4:"/_next/static/chunks/3ry351j6mn5sj.js"
 5:I[77307,["$2","$3","$4"],"default"]
 6:I[95401,["$2","$3","$4"],"default"]
 7:I[39756,["$2","$3","$4"],"default"]
@@ -10,7 +10,7 @@
 a:I[74164,["$2","$3","$4","$9"],"default"]
 b:I[76,["$2","$3","$4"],"default"]
 12:I[47257,["$2","$3","$4"],"ClientPageRoot"]
-13:"/_next/static/chunks/1wsvmvi0o6tez.js"
+13:"/_next/static/chunks/2lrkyw1402k-g.js"
 14:I[16142,["$2","$3","$4","$13"],"default"]
 17:I[97367,["$2","$3","$4"],"OutletBoundary"]
 18:"$Sreact.suspense"
@@ -20,14 +20,14 @@ b:I[76,["$2","$3","$4"],"default"]
 1e:I[97367,["$2","$3","$4"],"$1d"]
 1f:I[27201,["$2","$3","$4"],"IconMark"]
 :HL["/_next/static/chunks/1u3e92jayegp4.css","style"]
-:HL["/_next/static/chunks/1nq-jqkzuu5r2.css","style"]
+:HL["/_next/static/chunks/3m-rnin3wk5o9.css","style"]
 :HL["https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap","style"]
 d:X
 10:X
 10:C
-11:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","$L12",null,{"Component":"$14","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@15","$@16"]}}],[["$","script","script-0",{"src":"/_next/static/chunks/1wsvmvi0o6tez.js","async":true}]],["$","$L17",null,{"children":["$","$18",null,{"name":"Next.MetadataOutlet","children":"$@19"}]}]]}],"p":"$@1a","v":null,"s":"$d"}}]]
+11:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","$L12",null,{"Component":"$14","serverProvidedParams":{"searchParams":{},"params":{},"promises":["$@15","$@16"]}}],[["$","script","script-0",{"src":"/_next/static/chunks/2lrkyw1402k-g.js","async":true}]],["$","$L17",null,{"children":["$","$18",null,{"name":"Next.MetadataOutlet","children":"$@19"}]}]]}],"p":"$@1a","v":null,"s":"$d"}}]]
 e:[["children",{"s":"admin","h":96,"d":{"r":["$","$1","c",{"children":[null,["$","$L7",null,{"parallelRouterKey":"children","template":["$","$L8",null,{}]}]]}],"p":"$@f","v":"$10","s":"$d"},"c":"$Q11"}]]
-0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/1u3e92jayegp4.css","precedence":"next"}],["$","link","1",{"rel":"stylesheet","href":"/_next/static/chunks/1nq-jqkzuu5r2.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/2imp6kj6xhr8p.js","async":true}],["$","script","script-1",{"src":"/_next/static/chunks/2xwq2viw46fr8.js","async":true}],["$","script","script-2",{"src":"/_next/static/chunks/0wkqqutlv9tj8.js","async":true}]],["$","html",null,{"lang":"en","className":"scroll-smooth ltWGBG_variable","children":[["$","head",null,{"children":[["$","link",null,{"rel":"preconnect","href":"https://fonts.googleapis.com"}],["$","link",null,{"rel":"preconnect","href":"https://fonts.gstatic.com","crossOrigin":"anonymous"}],["$","link",null,{"href":"https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap","rel":"stylesheet"}]]}],["$","body",null,{"className":"bg-[#FAF7F2] text-[#1E3B2B] font-sans antialiased selection:bg-[#235327] selection:text-white min-h-screen flex flex-col font-normal","children":["$","$L5",null,{"children":[["$","$L6",null,{}],["$","main",null,{"className":"flex-grow","children":["$","$L7",null,{"parallelRouterKey":"children","template":["$","$L8",null,{}],"notFound":[["$","$La",null,{}],[]]}]}],["$","$Lb",null,{}]]}]}]]}]]}],"p":"$@c","v":null,"s":"$d"},"c":"$Qe"},"h":{"r":["$","$1","h",{"children":[null,["$","$L1c",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1, maximum-scale=5"}],["$","meta","2",{"name":"theme-color","content":"#FAF7F2"}]]}],["$","$L1e",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$18",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"EarthGlaze • Skincare That Feels Personal"}],["$","meta","1",{"name":"description","content":"Pure, botanical and artisanal skincare crafted with natural herbs, cold-pressed oils and Ayurvedic wisdom."}],["$","link","2",{"rel":"icon","href":"/assets/earthglaze-logo-hd.png"}],["$","$L1f","3",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@20","v":null,"s":"$d"}},"a":"$@21","u":"$@22","b":"PsyC0kYJxPPR17unZNLUP"}
+0:{"t":{"t":{"s":"","h":80,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/1u3e92jayegp4.css","precedence":"next"}],["$","link","1",{"rel":"stylesheet","href":"/_next/static/chunks/3m-rnin3wk5o9.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/2imp6kj6xhr8p.js","async":true}],["$","script","script-1",{"src":"/_next/static/chunks/2xwq2viw46fr8.js","async":true}],["$","script","script-2",{"src":"/_next/static/chunks/3ry351j6mn5sj.js","async":true}]],["$","html",null,{"lang":"en","className":"scroll-smooth ltWGBG_variable","children":[["$","head",null,{"children":[["$","link",null,{"rel":"preconnect","href":"https://fonts.googleapis.com"}],["$","link",null,{"rel":"preconnect","href":"https://fonts.gstatic.com","crossOrigin":"anonymous"}],["$","link",null,{"href":"https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap","rel":"stylesheet"}]]}],["$","body",null,{"className":"bg-[#FAF7F2] text-[#1E3B2B] font-sans antialiased selection:bg-[#235327] selection:text-white min-h-screen flex flex-col font-normal","children":["$","$L5",null,{"children":[["$","$L6",null,{}],["$","main",null,{"className":"flex-grow","children":["$","$L7",null,{"parallelRouterKey":"children","template":["$","$L8",null,{}],"notFound":[["$","$La",null,{}],[]]}]}],["$","$Lb",null,{}]]}]}]]}]]}],"p":"$@c","v":null,"s":"$d"},"c":"$Qe"},"h":{"r":["$","$1","h",{"children":[null,["$","$L1c",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1, maximum-scale=5"}],["$","meta","2",{"name":"theme-color","content":"#FAF7F2"}]]}],["$","$L1e",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$18",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"EarthGlaze • Skincare That Feels Personal"}],["$","meta","1",{"name":"description","content":"Pure, botanical and artisanal skincare crafted with natural herbs, cold-pressed oils and Ayurvedic wisdom."}],["$","link","2",{"rel":"icon","href":"/assets/earthglaze-logo-hd.png"}],["$","$L1f","3",{}]]}]}],null]}],["$","meta",null,{"name":"next-size-adjust","content":""}]]}],"p":"$@20","v":null,"s":"$d"}},"a":"$@21","u":"$@22","b":"8OFmCyTe-khaoJJ--kxC7"}
 15:{}
 16:"$11:0:1:d:r:props:children:0:props:serverProvidedParams:params"
 19:null
