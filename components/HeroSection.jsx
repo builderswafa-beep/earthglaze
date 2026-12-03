@@ -51,7 +51,8 @@ function getProductGlowClass(product) {
   return 'glow-goat';
 }
 
-function getProductImage(product, isOpen) {
+function getProductImage(product, isOpen, imageOverride) {
+  if (imageOverride) return imageOverride;
   if (product.slug === 'natural-care-combo') {
     return product.image || product.image_closed;
   }
@@ -384,10 +385,10 @@ export default function HeroSection() {
                 </div>
 
                 <div className="product-closed-layer soap-closed-layer w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src={getProductImage(heroProducts[0], false)} alt={`EARTHGLAZE ${heroProducts[0].name} (Closed Packaging)`} className="w-full h-auto object-contain pointer-events-none drop-shadow-md" />
+                  <img src={getProductImage(heroProducts[0], false, heroData.carousel_card_1_closed_image)} alt={`EARTHGLAZE ${heroProducts[0].name} (Closed Packaging)`} className="w-full h-auto object-contain pointer-events-none drop-shadow-md" />
                 </div>
                 <div className="product-open-layer soap-open-layer absolute inset-0 w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src={getProductImage(heroProducts[0], true)} alt={`EARTHGLAZE ${heroProducts[0].name} - Open Packaging`} className="w-full h-auto object-contain pointer-events-none drop-shadow-xl" />
+                  <img src={getProductImage(heroProducts[0], true, heroData.carousel_card_1_open_image)} alt={`EARTHGLAZE ${heroProducts[0].name} - Open Packaging`} className="w-full h-auto object-contain pointer-events-none drop-shadow-xl" />
                 </div>
                 <div className={`soap-inner-glow ${getProductGlowClass(heroProducts[0])}`} aria-hidden="true"></div>
               </div>
@@ -429,10 +430,10 @@ export default function HeroSection() {
                 </div>
 
                 <div className="product-closed-layer soap-closed-layer w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src={getProductImage(heroProducts[1], false)} alt={`EARTHGLAZE ${heroProducts[1].name} (Closed Packaging)`} className="w-full h-auto object-contain pointer-events-none drop-shadow-md" />
+                  <img src={getProductImage(heroProducts[1], false, heroData.carousel_card_2_closed_image)} alt={`EARTHGLAZE ${heroProducts[1].name} (Closed Packaging)`} className="w-full h-auto object-contain pointer-events-none drop-shadow-md" />
                 </div>
                 <div className="product-open-layer soap-open-layer absolute inset-0 w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src={getProductImage(heroProducts[1], true)} alt={`EARTHGLAZE ${heroProducts[1].name} - Open Packaging`} className="w-full h-auto object-contain pointer-events-none drop-shadow-xl" />
+                  <img src={getProductImage(heroProducts[1], true, heroData.carousel_card_2_open_image)} alt={`EARTHGLAZE ${heroProducts[1].name} - Open Packaging`} className="w-full h-auto object-contain pointer-events-none drop-shadow-xl" />
                 </div>
                 <div className={`soap-inner-glow ${getProductGlowClass(heroProducts[1])}`} aria-hidden="true"></div>
               </div>
@@ -474,10 +475,10 @@ export default function HeroSection() {
                 </div>
 
                 <div className="product-closed-layer soap-closed-layer w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src={getProductImage(heroProducts[2], false)} alt={`EARTHGLAZE ${heroProducts[2].name} (Closed Packaging)`} className="w-full h-auto object-contain pointer-events-none drop-shadow-md" />
+                  <img src={getProductImage(heroProducts[2], false, heroData.carousel_card_3_closed_image)} alt={`EARTHGLAZE ${heroProducts[2].name} (Closed Packaging)`} className="w-full h-auto object-contain pointer-events-none drop-shadow-md" />
                 </div>
                 <div className="product-open-layer soap-open-layer absolute inset-0 w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src={getProductImage(heroProducts[2], true)} alt={`EARTHGLAZE ${heroProducts[2].name} - Open Packaging`} className="w-full h-auto object-contain pointer-events-none drop-shadow-xl" />
+                  <img src={getProductImage(heroProducts[2], true, heroData.carousel_card_3_open_image)} alt={`EARTHGLAZE ${heroProducts[2].name} - Open Packaging`} className="w-full h-auto object-contain pointer-events-none drop-shadow-xl" />
                 </div>
                 <div className={`soap-inner-glow ${getProductGlowClass(heroProducts[2])}`} aria-hidden="true"></div>
               </div>
@@ -519,10 +520,10 @@ export default function HeroSection() {
                 </div>
 
                 <div className="product-closed-layer soap-closed-layer w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src={getProductImage(heroProducts[3], false)} alt={`EARTHGLAZE ${heroProducts[3].name} (Closed Packaging)`} className="w-full h-auto object-contain pointer-events-none drop-shadow-md" />
+                  <img src={getProductImage(heroProducts[3], false, heroData.carousel_card_4_closed_image)} alt={`EARTHGLAZE ${heroProducts[3].name} (Closed Packaging)`} className="w-full h-auto object-contain pointer-events-none drop-shadow-md" />
                 </div>
                 <div className="product-open-layer soap-open-layer absolute inset-0 w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src={getProductImage(heroProducts[3], true)} alt={`EARTHGLAZE ${heroProducts[3].name} - Open Packaging`} className="w-full h-auto object-contain pointer-events-none drop-shadow-xl" />
+                  <img src={getProductImage(heroProducts[3], true, heroData.carousel_card_4_open_image)} alt={`EARTHGLAZE ${heroProducts[3].name} - Open Packaging`} className="w-full h-auto object-contain pointer-events-none drop-shadow-xl" />
                 </div>
                 <div className={`soap-inner-glow ${getProductGlowClass(heroProducts[3])}`} aria-hidden="true"></div>
               </div>

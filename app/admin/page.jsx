@@ -2459,7 +2459,13 @@ export default function AdminDashboardPage() {
                 : ['goat-milk-soap', 'manjistha-soap', 'neem-soap', 'beetroot-lip-balm'];
               const carouselProducts = products.some(product => product.slug === 'neem-soap')
                 ? products
-                : [...products, { id: 'neem-soap', slug: 'neem-soap', name: 'Neem Soap' }];
+                : [...products, {
+                    id: 'neem-soap',
+                    slug: 'neem-soap',
+                    name: 'Neem Soap',
+                    image_closed: '/assets/neem_soap_closed_box.png',
+                    image_open: '/assets/neemopenbox.png',
+                  }];
 
               // Detect all image fields present in current section
               const imageKeys = Object.keys(currentSectionData).filter(
@@ -2621,6 +2627,9 @@ export default function AdminDashboardPage() {
                           <h4 className="text-xs font-bold text-amber-950 uppercase">Sliding Hero Products</h4>
                           <p className="text-xs text-stone-600 mt-1">
                             Choose the product and display order for each of the four rotating hero cards.
+                          </p>
+                          <p className="text-xs text-stone-600 mt-1">
+                            To use custom artwork, upload a closed/open image for each card under Section Imagery &amp; Visuals. Leave it blank to use the selected product image.
                           </p>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -3152,16 +3161,31 @@ export default function AdminDashboardPage() {
                       ) : (
                         imageKeys.map((imgKey) => {
                           const currentImgVal = currentSectionData[imgKey] || '';
+                          const heroCardImageMatch = imgKey.match(/^carousel_card_(\d+)_(closed|open)_image$/);
+                          const heroCardProduct = heroCardImageMatch
+                            ? carouselProducts.find((product) =>
+                                String(product.slug || product.id) ===
+                                String(carouselProductIds[Number(heroCardImageMatch[1]) - 1])
+                              )
+                            : null;
+                          const productImagePreview = heroCardProduct
+                            ? heroCardImageMatch[2] === 'open'
+                              ? heroCardProduct.image_open || heroCardProduct.image_closed || heroCardProduct.image
+                              : heroCardProduct.image_closed || heroCardProduct.image
+                            : '';
+                          const previewImage = currentImgVal || productImagePreview || '/assets/earthglaze-logo-hd.png';
                           const friendlyTitle =
-                            imgKey === 'bg_image' ? 'Background Backdrop Artwork' :
-                            imgKey === 'image' ? 'Primary Section Image' :
-                            imgKey === 'banner_image' ? 'Botanical Leaves Accent Banner' :
-                            imgKey === 'image_closed' ? 'Closed Packaging Image' :
-                            imgKey === 'image_open' ? 'Opened Packaging Image' :
-                            imgKey === 'mortar_image' ? 'Mortar Prop (Transparent PNG)' :
-                            imgKey === 'bottle_image' ? 'Bottle Prop (Transparent PNG)' :
-                            imgKey === 'logo' ? 'Brand Logo HD' :
-                            imgKey.replace(/_/g, ' ');
+                            heroCardImageMatch
+                              ? `Carousel Card ${heroCardImageMatch[1]} ${heroCardImageMatch[2] === 'closed' ? 'Closed' : 'Open'} Packaging Image`
+                              : imgKey === 'bg_image' ? 'Background Backdrop Artwork'
+                              : imgKey === 'image' ? 'Primary Section Image'
+                              : imgKey === 'banner_image' ? 'Botanical Leaves Accent Banner'
+                              : imgKey === 'image_closed' ? 'Closed Packaging Image'
+                              : imgKey === 'image_open' ? 'Opened Packaging Image'
+                              : imgKey === 'mortar_image' ? 'Mortar Prop (Transparent PNG)'
+                              : imgKey === 'bottle_image' ? 'Bottle Prop (Transparent PNG)'
+                              : imgKey === 'logo' ? 'Brand Logo HD'
+                              : imgKey.replace(/_/g, ' ');
 
                           return (
                             <div key={imgKey} className="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
@@ -3200,7 +3224,7 @@ export default function AdminDashboardPage() {
                               {/* Live Image Thumbnail Preview */}
                               <div className="p-3 bg-white rounded-xl border border-stone-200 flex flex-col items-center justify-center min-h-[140px]">
                                 <img
-                                  src={currentImgVal || '/assets/earthglaze-logo-hd.png'}
+                                  src={previewImage}
                                   alt={friendlyTitle}
                                   className="max-h-32 w-auto object-contain rounded drop-shadow-sm"
                                   onError={(e) => {
@@ -3208,7 +3232,7 @@ export default function AdminDashboardPage() {
                                   }}
                                 />
                                 <span className="text-[10px] text-stone-400 mt-2 font-mono">
-                                  Live Asset Preview
+                                  {currentImgVal ? 'Custom Hero Image' : heroCardImageMatch ? 'Selected Product Image (default)' : 'Live Asset Preview'}
                                 </span>
                               </div>
                             </div>
