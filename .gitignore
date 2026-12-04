@@ -58,5 +58,12 @@ typography_*.png
 *.log
 
 deploy-production.zip
+
+# Runtime persistent uploads, backups & SQLite WAL files
+public/uploads/
+data/backups/
+data/*.bak
+data/*.db-wal
+data/*.db-shm
 earthglaze-build.zip
 data/site-content.json

@@ -2,11 +2,11 @@ import fs from 'fs';
 import path from 'path';
 import { NextResponse } from 'next/server';
 import { getDb } from '../../../lib/db';
+import { getUploadsDir } from '../../../lib/storage';
 import { requireAdminRequest } from '../../../lib/serverAuth';
 
 export const dynamic = 'force-dynamic';
 
-const UPLOAD_DIR = path.join(process.cwd(), 'public', 'uploads');
 const ALLOWED_EXTS = new Set(['.png', '.jpg', '.jpeg', '.webp', '.svg']);
 const MAX_UPLOAD_BYTES = 6 * 1024 * 1024; // 6 MB
 
@@ -71,8 +71,9 @@ export async function POST(request) {
   if (!auth.authorized) return auth.response;
 
   try {
-    if (!fs.existsSync(UPLOAD_DIR)) {
-      fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+    const uploadDir = getUploadsDir();
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
     }
 
     const contentType = request.headers.get('content-type') || '';
@@ -128,7 +129,7 @@ export async function POST(request) {
     const baseName = sanitizeFilename(path.basename(originalName, ext)) || 'image';
     const versionStamp = Date.now();
     const finalName = `${baseName}-${versionStamp}${ext}`;
-    const destPath = path.join(UPLOAD_DIR, finalName);
+    const destPath = path.join(uploadDir, finalName);
     fs.writeFileSync(destPath, buffer);
 
     const url = `/api/uploads/${finalName}`;
@@ -214,7 +215,7 @@ export async function DELETE(request) {
 
     if (item.url.startsWith('/uploads/') || item.url.startsWith('/api/uploads/')) {
       const safeName = path.basename(item.url);
-      const filePath = path.join(process.cwd(), 'public', 'uploads', safeName);
+      const filePath = path.join(getUploadsDir(), safeName);
       if (fs.existsSync(filePath)) {
         fs.unlinkSync(filePath);
       }

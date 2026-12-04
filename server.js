@@ -46,7 +46,17 @@ function tryServeStatic(req, res) {
     } else if (urlPath.startsWith('/uploads/')) {
       const rel = decodeURIComponent(urlPath.slice('/uploads/'.length));
       if (!rel.includes('..')) {
-        filePath = path.join(rootDir, 'public', 'uploads', rel);
+        const normRoot = rootDir.replace(/\\/g, '/');
+        const deploysMatch = normRoot.match(/^(.*)\/deploys\/[^/]+$/);
+        const persistentUploads = process.env.EARTHGLAZE_UPLOADS_DIR
+          ? path.resolve(process.env.EARTHGLAZE_UPLOADS_DIR)
+          : process.env.EARTHGLAZE_STORAGE_DIR
+            ? path.join(path.resolve(process.env.EARTHGLAZE_STORAGE_DIR), 'uploads')
+            : deploysMatch && deploysMatch[1]
+              ? path.join(deploysMatch[1], 'earthglaze-persistent', 'uploads')
+              : path.join(rootDir, 'public', 'uploads');
+        const candidate = path.join(persistentUploads, rel);
+        filePath = fs.existsSync(candidate) ? candidate : path.join(rootDir, 'public', 'uploads', rel);
         cacheControl = 'public, max-age=31536000, immutable';
       }
     }

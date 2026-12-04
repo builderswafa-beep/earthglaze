@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { NextResponse } from 'next/server';
+import { getUploadsDir } from '../../../../lib/storage';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,7 +20,9 @@ export async function GET(request, { params }) {
     if (!safeName || safeName.includes('..')) {
       return new NextResponse('Not found', { status: 404 });
     }
-    const filePath = path.join(process.cwd(), 'public', 'uploads', safeName);
+    const primaryPath = path.join(getUploadsDir(), safeName);
+    const fallbackPath = path.join(process.cwd(), 'public', 'uploads', safeName);
+    const filePath = fs.existsSync(primaryPath) ? primaryPath : fallbackPath;
     if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
       return new NextResponse('Not found', { status: 404 });
     }
