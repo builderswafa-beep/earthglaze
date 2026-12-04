@@ -229,68 +229,68 @@ export default function ShopPage() {
       )}
 
       {/* =========================================================================
-          SECTION 1: HERO BANNER (Shop Our Natural Skincare Range)
+          SECTION 1: HERO BANNER (Clean, Balanced & CMS-Driven)
           ========================================================================= */}
-      <section className="relative bg-gradient-to-b from-[#FBF8F3] via-[#FAF5EE] to-[#F5ECE0] pt-6 sm:pt-10 pb-12 sm:pb-20 overflow-hidden border-b border-stone-200/40">
-        
-        {/* Right Corner Foliage Accent */}
-        <img 
-          src={shopData.banner_image || "/assets/banner_offer_top_leaves.png"} 
-          alt="" 
-          className="absolute top-0 right-0 w-48 sm:w-64 lg:w-80 pointer-events-none select-none opacity-90 z-0" 
-          aria-hidden="true" 
-        />
+      {shopData.enabled !== false && (
+      <section className="relative bg-[#FAF7F2] pt-5 sm:pt-7 pb-8 sm:pb-10 overflow-hidden border-b border-[#E6DEC8]/70">
+        {shopData.bg_image && (
+          <div className="hidden md:block absolute inset-0 pointer-events-none select-none z-0">
+            <img src={shopData.bg_image} alt="" className="w-full h-full object-cover opacity-25" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#FAF7F2] via-[#FAF7F2]/80 to-[#FAF7F2]/50" />
+          </div>
+        )}
+        {shopData.mobile_bg_image && (
+          <div className="md:hidden absolute inset-0 pointer-events-none select-none z-0">
+            <img src={shopData.mobile_bg_image} alt="" className="w-full h-full object-cover opacity-20" />
+            <div className="absolute inset-0 bg-[#FAF7F2]/75" />
+          </div>
+        )}
 
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12 relative z-10">
-          
-          {/* Breadcrumbs */}
-          <nav className="flex items-center gap-2 text-xs sm:text-sm text-stone-500 mb-6 font-sans">
-            <Link href="/" className="hover:text-[#103B23] transition-colors">Home</Link>
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10 relative z-10">
+          <nav className="flex items-center gap-2 text-xs text-stone-500 mb-4 font-sans">
+            <Link href="/" className="hover:text-[#1E3B2B] transition-colors">Home</Link>
             <span className="text-stone-400">&rsaquo;</span>
-            <span className="text-[#1E3B2B] font-medium">Shop</span>
+            <span className="text-[#1E3B2B] font-semibold">Shop</span>
           </nav>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            
-            {/* Left Narrative */}
-            <div className="lg:col-span-6 space-y-4">
-              
-              <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-[56px] font-bold text-[#1E3B2B] leading-[1.15] tracking-tight">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+            <div className="lg:col-span-6 space-y-3">
+              {shopData.eyebrow && (
+                <span className="inline-block text-[11px] font-bold uppercase tracking-[0.2em] text-[#2E6B3E]">
+                  {shopData.eyebrow}
+                </span>
+              )}
+              <h1 className="font-serif text-3xl sm:text-4xl lg:text-[44px] font-bold text-[#1E3B2B] leading-[1.12] tracking-tight">
                 {shopData.title || (
                   <>
-                    Shop Our <br />
-                    <span className="text-[#1E3B2B]">Natural </span>
-                    <span className="text-[#C28328] italic font-serif font-normal">Skincare Range</span>
+                    Shop Our <span className="text-[#C28328] italic font-normal">Natural Skincare Range</span>
                   </>
                 )}
               </h1>
-
-              <p className="text-sm sm:text-base md:text-lg text-[#5C6B5E] max-w-lg leading-relaxed font-sans pt-1">
+              <p className="text-sm sm:text-base text-[#5C6B5E] max-w-lg leading-relaxed">
                 {shopData.subtitle || 'Pure, plant-based essentials crafted for healthy, radiant skin.'}
               </p>
-
+              {shopData.promo_banner && (
+                <p className="inline-flex items-center gap-2 text-xs font-semibold text-[#1E3B2B] bg-[#EAF2EC] border border-[#CFE0D2] px-3.5 py-1.5 rounded-full">
+                  <span>{shopData.promo_banner}</span>
+                </p>
+              )}
             </div>
 
-            {/* Right Side Visual: High-Definition Product Trio on Pedestal */}
-            <div className="lg:col-span-6 flex justify-center lg:justify-end relative">
-              <div className="relative w-full max-w-[560px] flex items-center justify-center">
-                <img 
-                  src="/assets/shop_natural_skincare_collection_showcase.png" alt="EarthGlanze Natural Skincare Collection - Manjistha Soap, Goat Milk Soap, Beetroot Lip Balm" className="w-full h-auto object-contain select-none pointer-events-none transform hover:scale-[1.02] transition-transform duration-500" width="1024" height="682" />
+            <div className="lg:col-span-6 flex justify-center lg:justify-end">
+              <div className="w-full max-w-[440px] flex items-center justify-center">
+                <img
+                  src={shopData.collection_image || '/assets/shop_natural_skincare_collection_showcase.png'}
+                  alt={shopData.title || 'EarthGlaze Natural Skincare Collection'}
+                  className="w-full max-h-[260px] object-contain select-none pointer-events-none"
+                  loading="eager"
+                />
               </div>
             </div>
-
           </div>
-
         </div>
-
-        {/* Bottom Smooth Green Curve */}
-        <div className="w-full overflow-hidden leading-none absolute bottom-0 left-0 right-0 pointer-events-none z-10">
-          <svg viewBox="0 0 1440 40" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-5 sm:h-8 block" preserveAspectRatio="none">
-            <path d="M0,0 C160,25 320,38 520,32 C740,26 980,10 1440,24 L1440,40 L0,40 Z" fill="#FAF7F2" />
-          </svg>
-        </div>
-
       </section>
+      )}
 
       {/* =========================================================================
           SECTION 2: CATEGORY FILTER PILLS, TOGGLE BUTTON & SORTING BAR
@@ -587,110 +587,104 @@ export default function ShopPage() {
                   </button>
                 </div>
               ) : (
-                <div className={`grid gap-6 sm:gap-8 transition-all duration-500 ${
+                <div id="products-grid" className={`grid gap-4 sm:gap-5 transition-all duration-300 ${
                   showFilters
-                    ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
-                    : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
+                    ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+                    : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'
                 }`}>
-                  {filteredProducts.map((product, idx) => {
+                  {filteredProducts.map((product) => {
                     const isWishlisted = !!wishlist[product.id];
+                    const hasDiscount = product.original_price && product.original_price > product.price;
                     return (
                       <div 
                         key={product.id}
-                        className={`bg-white rounded-[24px] overflow-hidden border border-[#E8DEC8]/90 shadow-2xs hover:shadow-lg transition-all duration-300 flex flex-col group hover:-translate-y-1 relative stagger-${(idx % 4) + 1}`}
+                        className="bg-white rounded-2xl overflow-hidden border border-[#E6DEC8] shadow-2xs hover:shadow-md transition-all duration-200 flex flex-col justify-between group hover:-translate-y-0.5 h-full"
                       >
-                        
-                        {/* Image Container with Wishlist Heart */}
-                        <div className="relative w-full aspect-[4/3] bg-gradient-to-b from-[#FAF5EE] to-[#F3ECE0] overflow-hidden">
-                          <Link href={`/product?id=${product.id}`} className="block w-full h-full">
-                            <img 
-                              src={product.image} 
-                              alt={product.name} 
-                              className="w-full h-full object-cover transform transition-transform duration-700 group-hover:scale-105"
-                              loading="lazy"
-                              width="741"
-                              height="556"
-                            />
-                          </Link>
+                        <div>
+                          {/* Image Container with Wishlist Heart */}
+                          <div className="relative w-full aspect-[4/3] bg-[#FAF7F2] border-b border-[#F1EBE0] overflow-hidden">
+                            <Link href={`/product?id=${product.slug || product.id}`} className="block w-full h-full p-3">
+                              <img 
+                                src={product.image} 
+                                alt={product.name} 
+                                className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                                loading="lazy"
+                              />
+                            </Link>
 
-                          {/* Heart Wishlist Button */}
-                          <button
-                            type="button"
-                            onClick={(e) => toggleWishlist(product.id, e)}
-                            className="absolute top-3.5 right-3.5 w-9 h-9 rounded-full bg-white/80 hover:bg-white backdrop-blur-xs flex items-center justify-center transition shadow-2xs cursor-pointer group/heart z-10"
-                            aria-label={isWishlisted ? "Remove from Wishlist" : "Add to Wishlist"}
-                          >
-                            <svg 
-                              className={`w-4 h-4 transition-colors icon-hover-heart ${
-                                isWishlisted 
-                                  ? 'fill-rose-500 text-rose-500 scale-110' 
-                                  : 'fill-none text-stone-700 group-hover/heart:text-rose-500'
-                              }`} 
-                              stroke="currentColor" 
-                              strokeWidth="2" 
-                              viewBox="0 0 24 24"
+                            {!product.inStock && (
+                              <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-red-50 border border-red-200 text-red-700 text-[10px] font-bold">
+                                Out of Stock
+                              </span>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={(e) => toggleWishlist(product.id, e)}
+                              className="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 hover:bg-white border border-[#E6DEC8] flex items-center justify-center transition shadow-2xs cursor-pointer z-10"
+                              aria-label={isWishlisted ? "Remove from Wishlist" : "Add to Wishlist"}
                             >
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                            </svg>
-                          </button>
-                        </div>
+                              <svg 
+                                className={`w-4 h-4 transition-colors ${
+                                  isWishlisted 
+                                    ? 'fill-rose-500 text-rose-500' 
+                                    : 'fill-none text-stone-700 hover:text-rose-500'
+                                }`} 
+                                stroke="currentColor" 
+                                strokeWidth="2" 
+                                viewBox="0 0 24 24"
+                              >
+                                <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                              </svg>
+                            </button>
+                          </div>
 
-                        {/* Card Content Body */}
-                        <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between space-y-4">
-                          
-                          <div className="space-y-1.5">
-                            
-                            {/* Product Title */}
-                            <Link href={`/product?id=${product.id}`}>
-                              <h3 className="font-serif font-bold text-lg sm:text-xl text-[#1E3B2B] leading-snug group-hover:text-[#103B23] transition-colors">
+                          {/* Card Content Body */}
+                          <div className="p-4 space-y-1.5">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#2E6B3E]">
+                              {product.category}
+                            </span>
+
+                            <Link href={`/product?id=${product.slug || product.id}`} className="block">
+                              <h3 className="font-serif font-bold text-base sm:text-lg text-[#1E3B2B] leading-snug group-hover:text-[#103B23] transition-colors line-clamp-1">
                                 {product.name}
                               </h3>
                             </Link>
 
-                            {/* Rating */}
-                            <div className="flex items-center gap-1.5 text-xs text-[#5C6B5E] font-medium">
+                            <p className="text-xs text-[#5C6B5E] line-clamp-2 min-h-[32px]">
+                              {product.tagline}
+                            </p>
+
+                            <div className="flex items-center gap-1.5 text-[11px] text-[#5C6B5E] font-medium pt-0.5">
                               <span className="text-[#C28328]">★</span>
                               <span className="font-semibold text-stone-800">{product.rating}</span>
-                              <span className="text-stone-400">({product.reviews} reviews)</span>
+                              <span className="text-stone-400">({product.reviews})</span>
                             </div>
-
-                            {/* Price */}
-                            <div className="pt-1">
-                              <span className="font-bold text-xl sm:text-2xl text-[#103B23]">
-                                ₹{product.price}
-                              </span>
-                            </div>
-
                           </div>
-
-                          {/* Action Buttons: Cart Quick Icon + Add to Cart Pill Button */}
-                          <div className="pt-2 flex items-center gap-2.5">
-                            
-                            {/* Quick Cart Icon Button */}
-                            <button
-                              type="button"
-                              onClick={(e) => handleAddToCart(product, e)}
-                              className="w-10 h-10 rounded-full bg-[#EBF3EA] hover:bg-[#DCEBDB] text-[#103B23] flex items-center justify-center transition-all duration-300 shadow-2xs active:scale-95 cursor-pointer shrink-0"
-                              aria-label={`Add ${product.name} to Cart`}
-                            >
-                              <svg className="w-4 h-4 icon-hover-bounce" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/>
-                              </svg>
-                            </button>
-
-                            {/* Main Add to Cart Pill Button */}
-                            <button
-                              type="button"
-                              onClick={(e) => handleAddToCart(product, e)}
-                              className="flex-1 py-2.5 px-4 rounded-full bg-[#103B23] hover:bg-[#194E31] active:scale-95 text-white text-xs sm:text-sm font-semibold transition-all duration-300 shadow-sm cursor-pointer text-center"
-                            >
-                              Add to Cart
-                            </button>
-
-                          </div>
-
                         </div>
 
+                        {/* Bottom Price & Aligned Add to Cart Row */}
+                        <div className="px-4 pb-4 pt-2 border-t border-[#F4EFE4] flex items-center justify-between gap-2">
+                          <div className="flex items-baseline gap-1.5">
+                            <span className="font-bold text-lg text-[#103B23]">
+                              ₹{product.price}
+                            </span>
+                            {hasDiscount && (
+                              <span className="text-xs text-stone-400 line-through">
+                                ₹{product.original_price}
+                              </span>
+                            )}
+                          </div>
+
+                          <button
+                            type="button"
+                            disabled={!product.inStock}
+                            onClick={(e) => handleAddToCart(product, e)}
+                            className="py-2 px-4 rounded-full bg-[#103B23] hover:bg-[#194E31] disabled:bg-stone-300 text-white text-xs font-semibold transition-colors cursor-pointer disabled:cursor-not-allowed shrink-0"
+                          >
+                            {product.inStock ? 'Add to Cart' : 'Sold Out'}
+                          </button>
+                        </div>
                       </div>
                     );
                   })}
@@ -705,87 +699,99 @@ export default function ShopPage() {
       </section>
 
       {/* =========================================================================
-          SECTION 4: PROMOTIONAL BANNER ("Why EarthGlanze?" & "Nature's Care")
+          SECTION 4: "Why EarthGlaze?" & "Nature's Care for Your Skin" (CMS-Driven)
           ========================================================================= */}
-      <section className="py-8 sm:py-12 bg-[#FAF7F2]">
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-8 lg:px-12">
-          
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-            
-            {/* Left Card: Why EarthGlanze? */}
-            <div className="lg:col-span-4 bg-[#EAF3E8] rounded-[24px] p-6 sm:p-8 border border-[#D5E6D2] flex flex-col justify-between shadow-2xs relative overflow-hidden">
-              
-              <div className="space-y-4 relative z-10">
-                {/* Botanical leaf icon */}
-                <div className="w-10 h-10 rounded-full bg-white/80 flex items-center justify-center text-[#103B23]">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9 9 0 0 0 9-9c0-2-2-4-5-4s-3 2-4 2-1-2-4-2-5 2-5 4a9 9 0 0 0 9 9z"/>
-                  </svg>
+      {(whyEarthglaze.enabled !== false || promoBanner.enabled !== false) && (
+      <section className="py-6 sm:py-8 bg-[#FAF7F2]">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            {whyEarthglaze.enabled !== false && (
+              <div className={`${promoBanner.enabled !== false ? 'lg:col-span-4' : 'lg:col-span-12'} bg-[#EAF3E8] rounded-2xl p-6 border border-[#D5E6D2] flex flex-col justify-between shadow-2xs`}>
+                <div className="space-y-3">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#2E6B3E]">
+                    {whyEarthglaze.eyebrow || 'Why EarthGlaze'}
+                  </span>
+                  <h3 className="font-serif font-bold text-2xl text-[#1E3B2B] leading-tight">
+                    {whyEarthglaze.title || 'Why EarthGlaze?'}
+                  </h3>
+                  {whyEarthglaze.subtitle && (
+                    <p className="text-xs text-[#4A5568] leading-relaxed">{whyEarthglaze.subtitle}</p>
+                  )}
+                  <ul className="space-y-2.5 pt-1 text-xs sm:text-sm text-[#1E3B2B] font-medium">
+                    {(Array.isArray(whyEarthglaze.points) ? whyEarthglaze.points : []).filter((pt) => pt.enabled !== false).map((pt, idx) => (
+                      <li key={pt.id || idx} className="flex items-start gap-2.5">
+                        <span className="w-5 h-5 rounded-full bg-[#103B23] text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">
+                          ✓
+                        </span>
+                        <div>
+                          <span className="font-bold">{pt.title}</span>
+                          {pt.desc && <span className="block text-[11px] text-[#5C6B5E] font-normal">{pt.desc}</span>}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                {whyEarthglaze.cta_label && (
+                  <div className="pt-4">
+                    <Link
+                      href={whyEarthglaze.cta_link || '/about'}
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-[#103B23] hover:underline"
+                    >
+                      <span>{whyEarthglaze.cta_label}</span>
+                      <span>&rarr;</span>
+                    </Link>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {promoBanner.enabled !== false && (
+              <div className={`${whyEarthglaze.enabled !== false ? 'lg:col-span-8' : 'lg:col-span-12'} bg-[#FAF5ED] rounded-2xl p-6 sm:p-8 border border-[#E6DEC8] flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xs relative overflow-hidden`}>
+                {promoBanner.bg_image && (
+                  <img
+                    src={promoBanner.bg_image}
+                    alt=""
+                    className="absolute inset-0 w-full h-full object-cover opacity-20 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                )}
+                <div className="space-y-3 max-w-md relative z-10 text-left">
+                  {promoBanner.eyebrow && (
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#C28328]">
+                      {promoBanner.eyebrow}
+                    </span>
+                  )}
+                  <h3 className="font-serif text-2xl sm:text-3xl font-bold text-[#1E3B2B] leading-snug">
+                    {promoBanner.title || "Nature's Care for Your Skin"}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-[#5C6B5E] leading-relaxed">
+                    {promoBanner.subtitle || 'Explore our plant-powered soaps and lip care essentials.'}
+                  </p>
+                  <div className="pt-1">
+                    <Link
+                      href={promoBanner.cta_link || '#products-grid'}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#103B23] hover:bg-[#194E31] text-white text-xs sm:text-sm font-semibold transition-colors shadow-xs"
+                    >
+                      <span>{promoBanner.cta_label || 'Shop the Collection'}</span>
+                      <span>&rarr;</span>
+                    </Link>
+                  </div>
                 </div>
 
-                <h3 className="font-serif font-bold text-2xl text-[#1E3B2B] leading-tight">
-                  Why <br />EarthGlanze?
-                </h3>
-
-                <ul className="space-y-3 pt-2 text-xs sm:text-sm text-[#1E3B2B] font-medium font-sans">
-                  <li className="flex items-center gap-2.5">
-                    <span className="w-5 h-5 rounded-full bg-[#103B23] text-white flex items-center justify-center text-[10px] font-bold">✓</span>
-                    <span>Natural Ingredients</span>
-                  </li>
-                  <li className="flex items-center gap-2.5">
-                    <span className="w-5 h-5 rounded-full bg-[#103B23] text-white flex items-center justify-center text-[10px] font-bold">✓</span>
-                    <span>No Harsh Chemicals</span>
-                  </li>
-                  <li className="flex items-center gap-2.5">
-                    <span className="w-5 h-5 rounded-full bg-[#103B23] text-white flex items-center justify-center text-[10px] font-bold">✓</span>
-                    <span>Gentle on All Skin Types</span>
-                  </li>
-                  <li className="flex items-center gap-2.5">
-                    <span className="w-5 h-5 rounded-full bg-[#103B23] text-white flex items-center justify-center text-[10px] font-bold">✓</span>
-                    <span>Ethically Sourced</span>
-                  </li>
-                </ul>
-              </div>
-
-            </div>
-
-            {/* Right Banner Card: Nature's Care for Your Skin */}
-            <div className="lg:col-span-8 bg-[#FAF5ED] rounded-[24px] p-6 sm:p-10 border border-[#E8DEC8] flex flex-col md:flex-row items-center justify-between gap-6 shadow-2xs relative overflow-hidden">
-              
-              <div className="space-y-4 max-w-md relative z-10 text-left">
-                <h3 className="font-serif text-2xl sm:text-3xl lg:text-4xl font-bold text-[#1E3B2B] leading-snug">
-                  Nature&apos;s Care <br />
-                  <span className="text-[#C28328] italic font-serif font-normal">for Your Skin</span>
-                </h3>
-
-                <p className="text-xs sm:text-sm md:text-base text-[#5C6B5E] leading-relaxed font-sans">
-                  Explore our plant-powered soaps and lip care essentials.
-                </p>
-
-                <div className="pt-2">
-                  <a 
-                    href="#top"
-                    onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#103B23] hover:bg-[#194E31] text-white text-xs sm:text-sm font-semibold transition-all duration-300 shadow-sm active:scale-95 group/btn cursor-pointer"
-                  >
-                    <span>Shop the Collection</span>
-                    <span className="group-hover/btn:translate-x-1 transition-transform">&rarr;</span>
-                  </a>
+                <div className="relative w-full md:w-[46%] flex justify-center md:justify-end z-10">
+                  <img
+                    src={promoBanner.image || '/assets/shop_natural_skincare_collection_showcase.png'}
+                    alt={promoBanner.title || "Nature's Care for Your Skin"}
+                    className="w-full max-w-[320px] max-h-[220px] object-contain select-none pointer-events-none"
+                    loading="lazy"
+                  />
                 </div>
               </div>
-
-              {/* Promo Image: Trio on pedestal smoothly feathered into #FAF5ED */}
-              <div className="relative w-full md:w-1/2 flex justify-center md:justify-end z-0">
-                <img 
-                  src="/assets/shop_natural_skincare_collection_showcase.png" alt="EarthGlanze Natural Skincare Collection - Manjistha Soap, Goat Milk Soap, Beetroot Lip Balm" className="w-full max-w-[360px] sm:max-w-[420px] object-contain select-none pointer-events-none transform hover:scale-[1.02] transition-transform duration-500" loading="lazy" width="1024" height="682" />
-              </div>
-
-            </div>
-
+            )}
           </div>
-
         </div>
       </section>
+      )}
 
       {/* =========================================================================
           SECTION 5: BOTTOM TRUST PILL BADGES
