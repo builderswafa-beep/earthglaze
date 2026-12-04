@@ -35,6 +35,7 @@ export default function CmsEditorView({
   onPublish,
   onReset,
   onOpenMediaPicker,
+  onOpenProductsTab,
   notify,
 }) {
   const [openAccordions, setOpenAccordions] = useState({
@@ -161,6 +162,27 @@ export default function CmsEditorView({
           </button>
         ))}
       </div>
+
+      {/* Shop Products Shortcut */}
+      {selectedPage === 'shop' && onOpenProductsTab && (
+        <div className="bg-[#E3EBE4] border border-[#235327]/20 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold text-[#1E3B2B]">
+              Want to add new products, remove products, or replace product images?
+            </p>
+            <p className="text-[11px] text-stone-600">
+              Manage all shop catalog items, pricing, stock, and closed/open packaging photos in Products &amp; Inventory.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenProductsTab}
+            className="px-4 py-2 rounded-xl bg-[#1E3B2B] text-white text-xs font-bold cursor-pointer"
+          >
+            🛍️ Open Products &amp; Inventory →
+          </button>
+        </div>
+      )}
 
       {/* Section Pills */}
       {sections.length > 0 && (

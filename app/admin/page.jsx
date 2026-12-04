@@ -145,6 +145,20 @@ export default function AdminDashboardPage() {
   // =========================================================================
   // PRODUCT ACTIONS
   // =========================================================================
+  const handleProductImageUpload = async (setter, fieldKey, file) => {
+    if (!file) return;
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('page_tag', 'products');
+    const res = await api.admin.uploadMedia(formData);
+    if (res?.success && res.url) {
+      setter((prev) => ({ ...prev, [fieldKey]: res.url }));
+      notify(`Uploaded image for ${fieldKey.replace(/_/g, ' ')}.`);
+    } else {
+      notify(res?.message || 'Image upload failed.', 'error');
+    }
+  };
+
   const handleSaveProduct = async (e) => {
     e.preventDefault();
     if (!editingProduct) return;
@@ -153,11 +167,18 @@ export default function AdminDashboardPage() {
         name: editingProduct.name,
         price: parseFloat(editingProduct.price || editingProduct.sale_price),
         sale_price: parseFloat(editingProduct.sale_price || editingProduct.price),
+        original_price: parseFloat(editingProduct.original_price || editingProduct.price || 0),
         stock_qty: parseInt(editingProduct.stock_qty, 10),
         category: editingProduct.category,
+        weight: editingProduct.weight,
+        sku: editingProduct.sku,
+        tagline: editingProduct.tagline,
         description: editingProduct.description,
         is_active: editingProduct.is_active,
         image: editingProduct.image,
+        image_closed: editingProduct.image_closed || editingProduct.image,
+        image_open: editingProduct.image_open || editingProduct.image_closed || editingProduct.image,
+        image_photo: editingProduct.image_photo || editingProduct.image,
       });
       if (res.success) {
         notify(`Updated ${editingProduct.name} successfully!`);
@@ -1140,6 +1161,60 @@ export default function AdminDashboardPage() {
                       />
                     </div>
 
+                    {/* Product Images (Main, Closed Box, Open Box) */}
+                    <div className="space-y-3 pt-2 border-t border-stone-100">
+                      <span className="block text-xs font-bold text-[#1E3B2B] uppercase">
+                        Product Images (Shop Card, Closed &amp; Open Packaging)
+                      </span>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        {[
+                          ['image', 'Main Shop Image'],
+                          ['image_closed', 'Closed Box'],
+                          ['image_open', 'Open Box'],
+                        ].map(([imgField, imgLabel]) => (
+                          <div key={imgField} className="p-2.5 rounded-xl bg-stone-50 border border-stone-200 space-y-2">
+                            <span className="text-[11px] font-bold text-stone-700 block">{imgLabel}</span>
+                            <div className="h-20 rounded-lg bg-white border border-stone-200 flex items-center justify-center p-1 overflow-hidden">
+                              <img
+                                src={editingProduct[imgField] || editingProduct.image || '/assets/shop_card_manjistha_hd.png'}
+                                alt={imgLabel}
+                                className="max-h-full max-w-full object-contain"
+                              />
+                            </div>
+                            <input
+                              type="text"
+                              value={editingProduct[imgField] || ''}
+                              onChange={(e) => setEditingProduct({ ...editingProduct, [imgField]: e.target.value })}
+                              placeholder="/assets/..."
+                              className="w-full px-2 py-1 rounded-lg border border-stone-300 bg-white text-[10px] font-mono"
+                            />
+                            <div className="flex gap-1">
+                              <label className="flex-1 text-center py-1 rounded-lg border border-stone-300 bg-white text-[10px] font-bold cursor-pointer">
+                                Upload
+                                <input
+                                  type="file"
+                                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                                  className="hidden"
+                                  onChange={(e) => handleProductImageUpload(setEditingProduct, imgField, e.target.files?.[0])}
+                                />
+                              </label>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setMediaPickerCallback(() => (url) =>
+                                    setEditingProduct((prev) => ({ ...prev, [imgField]: url }))
+                                  )
+                                }
+                                className="flex-1 py-1 rounded-lg bg-[#1E3B2B] text-white text-[10px] font-bold cursor-pointer"
+                              >
+                                Media
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
                     <div className="flex items-center gap-2 pt-1">
                       <input
                         type="checkbox"
@@ -1273,6 +1348,47 @@ export default function AdminDashboardPage() {
                         placeholder="Botanical active ingredients and ritual benefits..."
                         className="w-full text-xs sm:text-sm px-4 py-2.5 bg-stone-50 rounded-xl border border-stone-300 focus:outline-none focus:border-[#1E3B2B]"
                       />
+                    </div>
+
+                    <div className="p-3 rounded-xl bg-stone-50 border border-stone-200 space-y-2">
+                      <span className="text-xs font-bold text-stone-700 block">Product Image</span>
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={newProduct.image || '/assets/shop_card_manjistha_hd.png'}
+                          alt="New product preview"
+                          className="w-14 h-14 object-contain rounded-lg bg-white border p-1"
+                        />
+                        <div className="flex-1 space-y-1.5">
+                          <input
+                            type="text"
+                            value={newProduct.image || ''}
+                            onChange={(e) => setNewProduct({ ...newProduct, image: e.target.value })}
+                            className="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-[11px] font-mono"
+                          />
+                          <div className="flex gap-2">
+                            <label className="px-3 py-1 rounded-lg border border-stone-300 bg-white text-[11px] font-bold cursor-pointer">
+                              Upload Image
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                                className="hidden"
+                                onChange={(e) => handleProductImageUpload(setNewProduct, 'image', e.target.files?.[0])}
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setMediaPickerCallback(() => (url) =>
+                                  setNewProduct((prev) => ({ ...prev, image: url }))
+                                )
+                              }
+                              className="px-3 py-1 rounded-lg bg-[#1E3B2B] text-white text-[11px] font-bold cursor-pointer"
+                            >
+                              Choose from Media
+                            </button>
+                          </div>
+                        </div>
+                      </div>
                     </div>
 
                     <div className="flex items-center justify-end gap-3 pt-3 border-t border-stone-100">
@@ -2473,6 +2589,7 @@ export default function AdminDashboardPage() {
             onPublish={() => handleSaveCms(true)}
             onReset={handleResetCms}
             onOpenMediaPicker={(cb) => setMediaPickerCallback(() => cb)}
+            onOpenProductsTab={() => setCurrentTab('products')}
             notify={notify}
           />
         )}

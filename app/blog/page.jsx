@@ -179,6 +179,21 @@ export default function BlogPage() {
     return articles;
   }, [dbPosts]);
 
+  const activeCategories = useMemo(() => {
+    const dynamicCats = Array.from(new Set(activeArticles.map((a) => a.category).filter(Boolean)));
+    return ['All Posts', ...dynamicCats];
+  }, [activeArticles]);
+
+  const featuredPost = useMemo(() => {
+    if (dbPosts.length > 0) {
+      const bySlug = blogLanding.featured_slug
+        ? activeArticles.find((a) => a.slug === blogLanding.featured_slug)
+        : null;
+      return bySlug || activeArticles.find((a) => a.is_featured) || activeArticles[0];
+    }
+    return featuredArticle;
+  }, [dbPosts, activeArticles, blogLanding.featured_slug]);
+
   const filteredArticles =
     activeCategory === 'All Posts'
       ? activeArticles
@@ -327,78 +342,49 @@ export default function BlogPage() {
       </section>
 
       {/* ========================================================================
-          FEATURED ARTICLE BANNER (Exact Match with Reference Image)
+          FEATURED ARTICLE BANNER
           ======================================================================== */}
-      <section className="py-10 sm:py-14 bg-[#FAF7F2]" aria-label="Featured Skincare Article">
-        <div className="max-w-[1600px] w-full mx-auto px-4 sm:px-8 lg:px-12">
+      <section className="py-8 sm:py-10 bg-[#FAF7F2]" aria-label="Featured Skincare Article">
+        <div className="max-w-[1360px] w-full mx-auto px-4 sm:px-8 lg:px-10">
           
-          <div className="w-full bg-[#FAF6EE] rounded-[28px] sm:rounded-[36px] overflow-hidden border border-[#E8DEC8] shadow-sm relative group flex flex-col md:flex-row items-stretch">
+          <div className="w-full bg-[#FAF6EE] rounded-[24px] sm:rounded-[28px] overflow-hidden border border-[#E8DEC8] shadow-sm relative group flex flex-col md:flex-row md:h-[280px] items-stretch">
             
-            {/* Left Side: Aloe Vera Gel Slices Photo with diagonal clip on desktop */}
-            <div className="w-full md:w-[48%] lg:w-[46%] relative min-h-[240px] sm:min-h-[300px] md:min-h-[360px] overflow-hidden shrink-0 [mask-image:none] md:[mask-image:linear-gradient(to_right,black_75%,transparent_100%)]">
+            {/* Left Side: Featured Photo */}
+            <div className="w-full md:w-[44%] relative h-48 sm:h-56 md:h-full overflow-hidden shrink-0 [mask-image:none] md:[mask-image:linear-gradient(to_right,black_78%,transparent_100%)]">
               <img 
-                src="/assets/blog_featured_aloe_clean.png" 
-                alt="Freshly sliced aloe vera leaves with dewy moisturizing gel" 
+                src={featuredPost?.image || "/assets/blog_featured_aloe_clean.png"} 
+                alt={featuredPost?.title || "Featured Article"} 
                 className="w-full h-full object-cover select-none transform transition-transform duration-700 group-hover:scale-105"
                 loading="eager"
-                width="1376"
-                height="768"
               />
-            </div>
-
-            {/* Floating Leaf Icon Badge on Seam */}
-            <div className="hidden md:flex absolute top-1/2 left-[44%] lg:left-[42%] -translate-x-1/2 -translate-y-1/2 w-12 h-12 rounded-full bg-[#FAF5EE] border-2 border-white shadow-md items-center justify-center text-[#2E6B3E] z-20">
-              <svg className="w-5 h-5 fill-current" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M17 8C8 10 5.9 16.17 3.82 21.34L5.71 22l1-2.3A4.49 4.49 0 008 20C19 20 22 3 22 3c-1 2-8 2-12 5-2 1.5-3 3.5-3 3.5 3 0 7-4 7-9z"/>
-              </svg>
             </div>
 
             {/* Right Side: Article Details & Read Button */}
-            <div className="w-full md:w-[52%] lg:w-[54%] p-6 sm:p-10 lg:p-12 flex flex-col justify-center space-y-4 relative z-10">
-              
-              {/* Corner Hanging Green Leaves */}
-              <img 
-                src="/assets/contact_card_leaves.png" 
-                alt="" 
-                className="absolute top-0 right-0 w-32 sm:w-44 h-auto pointer-events-none select-none z-0" 
-                aria-hidden="true" 
-              />
-
-              {/* Bottom right subtle curved tint */}
-              <div className="absolute -bottom-10 -right-10 w-44 h-44 rounded-full bg-[#E5EFE2] opacity-50 blur-2xl pointer-events-none" aria-hidden="true" />
-
-              <div className="relative z-10 space-y-3 sm:space-y-4">
-                
-                {/* Eyebrow: FEATURED ARTICLE */}
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EAF2EC] border border-[#C6DEC9] text-[#1E3B2B] text-xs font-bold uppercase tracking-wider w-fit">
-                  <span className="text-[#C28328] text-sm">☆</span>
+            <div className="w-full md:w-[56%] p-5 sm:p-7 lg:p-8 flex flex-col justify-center space-y-3 relative z-10">
+              <div className="relative z-10 space-y-2.5">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EAF2EC] border border-[#C6DEC9] text-[#1E3B2B] text-[11px] font-bold uppercase tracking-wider w-fit">
+                  <span className="text-[#C28328] text-xs">☆</span>
                   <span>Featured Article</span>
                 </div>
 
-                {/* Title */}
-                <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-[#1E3B2B] tracking-tight leading-snug">
-                  Aloe Vera for Healthy,{' '}
-                  <span className="italic font-normal text-[#C28328]">Glowing Skin</span>
+                <h2 className="text-xl sm:text-2xl lg:text-3xl font-serif font-bold text-[#1E3B2B] tracking-tight leading-snug line-clamp-2">
+                  {featuredPost?.title || 'Aloe Vera for Healthy, Glowing Skin'}
                 </h2>
 
-                {/* Subtitle */}
-                <p className="text-sm sm:text-base text-[#404F44] leading-relaxed max-w-md font-sans">
-                  Discover how aloe vera soothes, hydrates and naturally nourishes your skin.
+                <p className="text-xs sm:text-sm text-[#404F44] leading-relaxed max-w-lg font-sans line-clamp-2">
+                  {featuredPost?.excerpt || 'Discover how natural botanicals soothe, hydrate and nourish your skin.'}
                 </p>
 
-                {/* CTA Button */}
-                <div className="pt-2">
+                <div className="pt-1">
                   <Link 
-                    href="/blog/a-natural-skincare-routine-with-earthglanze-essentials"
-                    className="inline-flex items-center gap-2.5 px-7 py-3.5 rounded-full bg-[#0D2D1C] hover:bg-[#1a4628] active:scale-95 text-white font-semibold text-sm shadow-md hover:shadow-lg transition-all duration-300 group/btn cursor-pointer"
+                    href={`/blog/${featuredPost?.slug || featuredPost?.id || 'a-natural-skincare-routine-with-earthglanze-essentials'}`}
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0D2D1C] hover:bg-[#1a4628] active:scale-95 text-white font-semibold text-xs sm:text-sm shadow-sm transition-all duration-300 group/btn cursor-pointer"
                   >
                     <span>Read Full Article</span>
-                    <span className="group-hover/btn:translate-x-1.5 transition-transform duration-300">&rarr;</span>
+                    <span className="group-hover/btn:translate-x-1 transition-transform duration-300">&rarr;</span>
                   </Link>
                 </div>
-
               </div>
-
             </div>
 
           </div>
@@ -422,158 +408,79 @@ export default function BlogPage() {
           </div>
 
           {/* Interactive Category Filter Pills */}
-          <div className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3.5">
-            
-            {/* All Posts */}
-            <button
-              type="button"
-              onClick={() => setActiveCategory('All Posts')}
-              className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-300 cursor-pointer ${
-                activeCategory === 'All Posts'
-                  ? 'bg-[#1E4D2B] text-white shadow-sm'
-                  : 'bg-[#F5EFE6] hover:bg-white text-[#1E3B2B] border border-[#E8DEC8]/80'
-              }`}
-            >
-              <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
-                <path d="M4 4h4v4H4V4zm6 0h4v4h-4V4zm6 0h4v4h-4V4zM4 10h4v4H4v-4zm6 0h4v4h-4v-4zm6 0h4v4h-4v-4zM4 16h4v4H4v-4zm6 0h4v4h-4v-4zm6 0h4v4h-4v-4z"/>
-              </svg>
-              <span>All Posts</span>
-            </button>
-
-            {/* Skincare Tips */}
-            <button
-              type="button"
-              onClick={() => setActiveCategory('Skincare Tips')}
-              className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-300 cursor-pointer ${
-                activeCategory === 'Skincare Tips'
-                  ? 'bg-[#1E4D2B] text-white shadow-sm'
-                  : 'bg-[#F5EFE6] hover:bg-white text-[#1E3B2B] border border-[#E8DEC8]/80'
-              }`}
-            >
-              <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
-                <path d="M17 8C8 10 5.9 16.17 3.82 21.34L5.71 22l1-2.3A4.49 4.49 0 008 20C19 20 22 3 22 3c-1 2-8 2-12 5-2 1.5-3 3.5-3 3.5 3 0 7-4 7-9z"/>
-              </svg>
-              <span>Skincare Tips</span>
-            </button>
-
-            {/* Ingredients */}
-            <button
-              type="button"
-              onClick={() => setActiveCategory('Ingredients')}
-              className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-300 cursor-pointer ${
-                activeCategory === 'Ingredients'
-                  ? 'bg-[#1E4D2B] text-white shadow-sm'
-                  : 'bg-[#F5EFE6] hover:bg-white text-[#1E3B2B] border border-[#E8DEC8]/80'
-              }`}
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
-              </svg>
-              <span>Ingredients</span>
-            </button>
-
-            {/* Product Care */}
-            <button
-              type="button"
-              onClick={() => setActiveCategory('Product Care')}
-              className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-300 cursor-pointer ${
-                activeCategory === 'Product Care'
-                  ? 'bg-[#1E4D2B] text-white shadow-sm'
-                  : 'bg-[#F5EFE6] hover:bg-white text-[#1E3B2B] border border-[#E8DEC8]/80'
-              }`}
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
-              </svg>
-              <span>Product Care</span>
-            </button>
-
-            {/* Natural Living */}
-            <button
-              type="button"
-              onClick={() => setActiveCategory('Natural Living')}
-              className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold transition-all duration-300 cursor-pointer ${
-                activeCategory === 'Natural Living'
-                  ? 'bg-[#1E4D2B] text-white shadow-sm'
-                  : 'bg-[#F5EFE6] hover:bg-white text-[#1E3B2B] border border-[#E8DEC8]/80'
-              }`}
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-              </svg>
-              <span>Natural Living</span>
-            </button>
-
+          <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+            {activeCategories.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setActiveCategory(cat)}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-all duration-300 cursor-pointer ${
+                  activeCategory === cat
+                    ? 'bg-[#1E4D2B] text-white shadow-sm'
+                    : 'bg-[#F5EFE6] hover:bg-white text-[#1E3B2B] border border-[#E8DEC8]/80'
+                }`}
+              >
+                <span>{cat}</span>
+              </button>
+            ))}
           </div>
 
         </div>
       </section>
 
       {/* ========================================================================
-          6 BLOG POSTS GRID
+          BLOG POSTS GRID
           ======================================================================== */}
-      <section className="py-8 sm:py-12 bg-[#FAF7F2]" aria-label="Skincare Articles Grid">
-        <div className="max-w-[1600px] w-full mx-auto px-4 sm:px-8 lg:px-12">
+      <section className="py-6 sm:py-10 bg-[#FAF7F2]" aria-label="Skincare Articles Grid">
+        <div className="max-w-[1360px] w-full mx-auto px-4 sm:px-8 lg:px-10">
           
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
             
             {filteredArticles.map((article) => (
               <Link 
                 key={article.id}
                 href={`/blog/${article.slug || article.id}`}
-                className="bg-white rounded-[22px] sm:rounded-[24px] overflow-hidden border border-[#E8DEC8]/90 shadow-2xs hover:shadow-lg transition-all duration-300 flex flex-col group cursor-pointer hover:-translate-y-1 block no-underline"
+                className="bg-white rounded-[20px] overflow-hidden border border-[#E8DEC8]/90 shadow-2xs hover:shadow-md transition-all duration-300 flex flex-col group cursor-pointer hover:-translate-y-1 no-underline"
               >
                 {/* Article Card Image Header with Overlapping Category Pill */}
-                <div className="relative w-full aspect-[16/9] overflow-hidden bg-stone-100 shrink-0">
+                <div className="relative w-full h-44 sm:h-48 overflow-hidden bg-stone-100 shrink-0">
                   <img 
                     src={article.image} 
                     alt={article.title} 
                     className="w-full h-full object-cover transform transition-transform duration-700 group-hover:scale-105"
                     loading="lazy"
-                    width="600"
-                    height="285"
                   />
-                  {/* Category Badge Pill Overlapping Image */}
-                  <span className="absolute bottom-3 left-3 bg-[#FAF7EE] border border-[#E2D8C3] text-[#1E3B2B] text-xs font-bold px-3 py-1 rounded-full shadow-2xs z-10 font-sans">
+                  <span className="absolute bottom-2.5 left-2.5 bg-[#FAF7EE] border border-[#E2D8C3] text-[#1E3B2B] text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-2xs z-10 font-sans">
                     {article.category}
                   </span>
                 </div>
 
                 {/* Article Card Body */}
-                <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between space-y-4">
-                  
-                  <div className="space-y-2">
-                    {/* Publication Date */}
-                    <div className="flex items-center gap-1.5 text-xs text-[#5C6B5E] font-medium">
-                      <svg className="w-3.5 h-3.5 text-stone-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                      </svg>
+                <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-3">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center gap-1.5 text-[11px] text-[#5C6B5E] font-medium">
                       <span>{article.date}</span>
+                      {article.readTime && <span>• {article.readTime}</span>}
                     </div>
 
-                    {/* Article Title */}
-                    <h3 className="font-serif font-bold text-lg sm:text-xl text-[#1E3B2B] leading-snug group-hover:text-[#2E6B3E] transition-colors">
+                    <h3 className="font-serif font-bold text-base sm:text-lg text-[#1E3B2B] leading-snug group-hover:text-[#2E6B3E] transition-colors line-clamp-2">
                       {article.title}
                     </h3>
 
-                    {/* Excerpt */}
-                    <p className="text-xs sm:text-sm text-[#5C6B5E] leading-relaxed line-clamp-2 font-sans">
+                    <p className="text-xs text-[#5C6B5E] leading-relaxed line-clamp-2 font-sans">
                       {article.excerpt}
                     </p>
                   </div>
 
-                  {/* Arrow Action Button */}
-                  <div className="pt-2 flex justify-end">
+                  <div className="pt-1 flex justify-end">
                     <span 
-                      className="w-9 h-9 rounded-full bg-[#EAF2EC] text-[#1E3B2B] group-hover:bg-[#1E3B2B] group-hover:text-white flex items-center justify-center transition-all duration-300 shadow-2xs text-sm font-bold"
+                      className="w-8 h-8 rounded-full bg-[#EAF2EC] text-[#1E3B2B] group-hover:bg-[#1E3B2B] group-hover:text-white flex items-center justify-center transition-all duration-300 text-xs font-bold"
                       aria-label="Read article"
                     >
                       &rarr;
                     </span>
                   </div>
-
                 </div>
-
               </Link>
             ))}
 

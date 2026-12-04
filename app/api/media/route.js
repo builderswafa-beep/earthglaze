@@ -131,7 +131,7 @@ export async function POST(request) {
     const destPath = path.join(UPLOAD_DIR, finalName);
     fs.writeFileSync(destPath, buffer);
 
-    const url = `/uploads/${finalName}`;
+    const url = `/api/uploads/${finalName}`;
     const db = getDb();
     const res = db
       .prepare(`
@@ -212,8 +212,9 @@ export async function DELETE(request) {
       );
     }
 
-    if (item.url.startsWith('/uploads/')) {
-      const filePath = path.join(process.cwd(), 'public', item.url);
+    if (item.url.startsWith('/uploads/') || item.url.startsWith('/api/uploads/')) {
+      const safeName = path.basename(item.url);
+      const filePath = path.join(process.cwd(), 'public', 'uploads', safeName);
       if (fs.existsSync(filePath)) {
         fs.unlinkSync(filePath);
       }

@@ -43,6 +43,12 @@ function tryServeStatic(req, res) {
         filePath = path.join(rootDir, 'public', 'assets', rel);
         cacheControl = 'public, max-age=86400';
       }
+    } else if (urlPath.startsWith('/uploads/')) {
+      const rel = decodeURIComponent(urlPath.slice('/uploads/'.length));
+      if (!rel.includes('..')) {
+        filePath = path.join(rootDir, 'public', 'uploads', rel);
+        cacheControl = 'public, max-age=31536000, immutable';
+      }
     }
 
     if (!filePath || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
