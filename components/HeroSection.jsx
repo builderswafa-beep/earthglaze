@@ -66,16 +66,44 @@ export default function HeroSection() {
   const { getSection } = useSiteContent();
   const heroData = getSection('home', 'hero');
   const [catalogProducts, setCatalogProducts] = useState(DEFAULT_HERO_PRODUCTS);
-  const selectedProductIds = Array.isArray(heroData?.carousel_product_ids)
-    ? heroData.carousel_product_ids
-    : DEFAULT_HERO_PRODUCTS.map(product => product.slug);
-  const heroProducts = Array.from({ length: HERO_COUNT }, (_, index) => {
-    const selectedId = selectedProductIds[index] || DEFAULT_HERO_PRODUCTS[index].slug;
-    return catalogProducts.find(product =>
-      String(product.slug || product.id) === String(selectedId) ||
-      String(product.id) === String(selectedId)
-    ) || DEFAULT_HERO_PRODUCTS.find(product => product.slug === selectedId) || DEFAULT_HERO_PRODUCTS[index];
-  });
+
+  const rawCarouselItems = Array.isArray(heroData?.carousel_items)
+    ? heroData.carousel_items
+    : (Array.isArray(heroData?.carousel_product_ids)
+        ? heroData.carousel_product_ids
+        : DEFAULT_HERO_PRODUCTS.map(product => product.slug)
+      ).map((pid, idx) => ({
+        id: `${pid}-${idx}`,
+        product_id: pid,
+        closed_image: heroData?.[`carousel_card_${idx + 1}_closed_image`] || '',
+        open_image: heroData?.[`carousel_card_${idx + 1}_open_image`] || '',
+        link: `/product?id=${pid}`,
+        enabled: true,
+      }));
+
+  const activeHeroItems = rawCarouselItems
+    .filter((item) => item && item.enabled !== false)
+    .map((item, idx) => {
+      const selectedId = item.product_id || DEFAULT_HERO_PRODUCTS[idx % DEFAULT_HERO_PRODUCTS.length].slug;
+      const product =
+        catalogProducts.find(
+          (p) =>
+            String(p.slug || p.id) === String(selectedId) ||
+            String(p.id) === String(selectedId)
+        ) ||
+        DEFAULT_HERO_PRODUCTS.find((p) => p.slug === selectedId) ||
+        DEFAULT_HERO_PRODUCTS[idx % DEFAULT_HERO_PRODUCTS.length];
+      const slug = product.slug || product.id;
+      return {
+        key: item.id || `${slug}-${idx}`,
+        product,
+        closedOverride: item.closed_image || '',
+        openOverride: item.open_image || '',
+        link: item.link || `/product?id=${slug}`,
+      };
+    });
+
+  const heroCount = activeHeroItems.length;
   const rotatingWords = Array.isArray(heroData?.rotating_words) && heroData.rotating_words.length > 0 
     ? heroData.rotating_words 
     : DEFAULT_ROTATING_WORDS;
@@ -87,8 +115,8 @@ export default function HeroSection() {
 
   useEffect(() => {
     let active = true;
-    api.admin.getProducts().then((res) => {
-      if (active && res.success && Array.isArray(res.products)) {
+    api.products.getAll().then((res) => {
+      if (active && res?.success && Array.isArray(res.products)) {
         setCatalogProducts([...res.products, ...DEFAULT_HERO_PRODUCTS]);
       }
     });
@@ -148,42 +176,70 @@ export default function HeroSection() {
     }
   }
 
+  const safeActiveIndex = heroCount > 0 ? ((activeIndex % heroCount) + heroCount) % heroCount : 0;
+
   // Autoplay loop (every 4.5 seconds)
   useEffect(() => {
+    if (heroCount <= 1) return undefined;
     autoPlayRef.current = setInterval(() => {
-      setActiveIndex(prev => (prev + 1) % HERO_COUNT);
+      setActiveIndex(prev => (prev + 1) % heroCount);
     }, 4500);
     return () => clearInterval(autoPlayRef.current);
-  }, []);
+  }, [heroCount]);
 
   const resetTimer = () => {
     if (autoPlayRef.current) clearInterval(autoPlayRef.current);
+    if (heroCount <= 1) return;
     autoPlayRef.current = setInterval(() => {
-      setActiveIndex(prev => (prev + 1) % HERO_COUNT);
+      setActiveIndex(prev => (prev + 1) % heroCount);
     }, 4500);
   };
 
   const handleNext = () => {
-    setActiveIndex(prev => (prev + 1) % HERO_COUNT);
+    if (heroCount <= 1) return;
+    setActiveIndex(prev => (prev + 1) % heroCount);
     resetTimer();
   };
 
   const handlePrev = () => {
-    setActiveIndex(prev => (prev - 1 + HERO_COUNT) % HERO_COUNT);
+    if (heroCount <= 1) return;
+    setActiveIndex(prev => (prev - 1 + heroCount) % heroCount);
     resetTimer();
   };
 
-  const selectCard = (idx) => {
-    setActiveIndex(idx);
-    resetTimer();
+  const handleCardClick = (entry) => {
+    if (!entry?.link) return;
+    router.push(entry.link);
   };
 
   const offsets = getOffsets();
 
-  // Helper to get transform style for each card index
+  // Map dynamic item count (1, 2, 3, 4, 5+) onto the 4-slot 3D orbit
   const getCardStyle = (cardIdx) => {
-    const posIndex = ((cardIdx - activeIndex) % HERO_COUNT + HERO_COUNT) % HERO_COUNT;
-    const cfg = offsets[posIndex];
+    if (heroCount <= 0) return {};
+    const posIndex = ((cardIdx - safeActiveIndex) % heroCount + heroCount) % heroCount;
+    let slotIndex = 0;
+    let hidden = false;
+
+    if (heroCount === 1) {
+      slotIndex = 0;
+    } else if (heroCount === 2) {
+      slotIndex = posIndex === 0 ? 0 : 2;
+    } else if (heroCount === 3) {
+      slotIndex = posIndex === 0 ? 0 : posIndex === 1 ? 1 : 3;
+    } else if (heroCount === 4) {
+      slotIndex = posIndex;
+    } else {
+      if (posIndex === 0) slotIndex = 0;
+      else if (posIndex === 1) slotIndex = 1;
+      else if (posIndex === heroCount - 1) slotIndex = 3;
+      else {
+        slotIndex = 2;
+        hidden = posIndex !== 2;
+      }
+    }
+
+    const cfg = offsets[slotIndex];
     return {
       position: 'absolute',
       left: '50%',
@@ -192,12 +248,14 @@ export default function HeroSection() {
       transition: 'transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease, filter 0.45s ease',
       transform: `translate(-50%, -50%) translate3d(${cfg.x}px, ${cfg.y}px, 0px) scale(${cfg.scale}) rotate(${cfg.rot}deg)`,
       zIndex: cfg.z,
-      opacity: cfg.op,
+      opacity: hidden ? 0 : cfg.op,
+      pointerEvents: hidden ? 'none' : 'auto',
     };
   };
 
   const isCardActive = (cardIdx) => {
-    return ((cardIdx - activeIndex) % HERO_COUNT + HERO_COUNT) % HERO_COUNT === 0;
+    if (heroCount <= 0) return false;
+    return ((cardIdx - safeActiveIndex) % heroCount + heroCount) % heroCount === 0;
   };
 
   return (
@@ -309,23 +367,27 @@ export default function HeroSection() {
           <div className="hero-scroll-vignette hero-scroll-vignette-right pointer-events-none" aria-hidden="true"></div>
 
           {/* Left / Right Carousel Navigation Arrow Controls */}
-          <button 
-            id="hero-carousel-prev" onClick={handlePrev} 
-            type="button" 
-            className="hero-carousel-nav-btn hero-carousel-prev-btn absolute left-2 sm:left-4 lg:left-8 top-1/2 -translate-y-1/2 z-40 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/90 hover:bg-white text-[#173D2B] shadow-md hover:shadow-lg border border-stone-200/80 flex items-center justify-center transition active:scale-95 cursor-pointer" 
-            aria-label="Previous product"
-          >
-            <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M15 19l-7-7 7-7"/></svg>
-          </button>
-          
-          <button 
-            id="hero-carousel-next" onClick={handleNext} 
-            type="button" 
-            className="hero-carousel-nav-btn hero-carousel-next-btn absolute right-2 sm:right-4 lg:right-8 top-1/2 -translate-y-1/2 z-40 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/90 hover:bg-white text-[#173D2B] shadow-md hover:shadow-lg border border-stone-200/80 flex items-center justify-center transition active:scale-95 cursor-pointer" 
-            aria-label="Next product"
-          >
-            <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M9 5l7 7-7 7"/></svg>
-          </button>
+          {heroCount > 1 && (
+            <>
+              <button 
+                id="hero-carousel-prev" onClick={handlePrev} 
+                type="button" 
+                className="hero-carousel-nav-btn hero-carousel-prev-btn absolute left-2 sm:left-4 lg:left-8 top-1/2 -translate-y-1/2 z-40 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/90 hover:bg-white text-[#173D2B] shadow-md hover:shadow-lg border border-stone-200/80 flex items-center justify-center transition active:scale-95 cursor-pointer" 
+                aria-label="Previous product"
+              >
+                <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M15 19l-7-7 7-7"/></svg>
+              </button>
+              
+              <button 
+                id="hero-carousel-next" onClick={handleNext} 
+                type="button" 
+                className="hero-carousel-nav-btn hero-carousel-next-btn absolute right-2 sm:right-4 lg:right-8 top-1/2 -translate-y-1/2 z-40 w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/90 hover:bg-white text-[#173D2B] shadow-md hover:shadow-lg border border-stone-200/80 flex items-center justify-center transition active:scale-95 cursor-pointer" 
+                aria-label="Next product"
+              >
+                <svg className="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.2" d="M9 5l7 7-7 7"/></svg>
+              </button>
+            </>
+          )}
 
 {/* 3D Curved Carousel Stage Container */}
           <div className="hero-curved-carousel-stage relative w-full overflow-visible" id="hero-curved-stage">
@@ -349,185 +411,59 @@ export default function HeroSection() {
               </svg>
             </div>
 
-            {/* Product 0 */}
-            <div 
-              data-card-index="0" 
-              style={getCardStyle(0)} 
-              onClick={() => selectCard(0)} 
-              className={`hero-curved-card hero-scroll-card product-interactive-card soap-animated-card absolute cursor-pointer ${heroProducts[0].slug === 'beetroot-lip-balm' ? 'balm-animated-card' : ''} ${isCardActive(0) ? "soap-is-open is-active-center product-state-open" : ""}`}
-              data-product-id={heroProducts[0].slug || heroProducts[0].id}
-              data-product-name={`EARTHGLAZE ${heroProducts[0].name}`}
-              data-product-price={`₹${heroProducts[0].sale_price || heroProducts[0].price || 0}`}
-              data-product-desc={heroProducts[0].tagline || heroProducts[0].description || ''}
-              tabIndex="0"
-              role="button"
-              aria-label={`EARTHGLAZE ${heroProducts[0].name} - Click to bring to centre and open`}
-            >
-              <div className={`product-pedestal-rings soap-pedestal-rings ${getProductGlowClass(heroProducts[0])}`} aria-hidden="true">
-                <img src="/assets/pedestal-glow-rings.svg" alt="" className="w-full h-full object-contain pointer-events-none" />
-              </div>
-              <div className={`product-light-rays soap-light-rays ${getProductGlowClass(heroProducts[0])}`} aria-hidden="true">
-                <img src="/assets/cream-light-rays.svg" alt="" className="w-full h-full object-contain pointer-events-none" />
-              </div>
-              <div className="product-lift-arrows soap-lift-arrows" aria-hidden="true">
-                <img src="/assets/cap-lift-arrows.svg" alt="" className="w-full h-full object-contain pointer-events-none" />
-              </div>
-              <div className="product-assembly-stage soap-assembly-stage hero-mini-stage relative flex items-center justify-center">
-                {/* Soft Golden Glow for Selected Card */}
-                <div className="champagne-gold-glow pointer-events-none" aria-hidden="true"></div>
-
-                {/* A few delicate tiny sparkles */}
-                <div className="champagne-sparkles-wrap pointer-events-none select-none" aria-hidden="true">
-                  <span className="c-sparkle c-sparkle-1">✦</span>
-                  <span className="c-sparkle c-sparkle-2">✧</span>
-                  <span className="c-sparkle c-sparkle-3">✦</span>
-                  <span className="c-sparkle c-sparkle-4">✧</span>
+            {/* Dynamic Hero Carousel Products */}
+            {activeHeroItems.map((entry, idx) => {
+              const prod = entry.product;
+              const slug = prod.slug || prod.id;
+              return (
+                <div
+                  key={entry.key}
+                  data-card-index={idx}
+                  style={getCardStyle(idx)}
+                  onClick={() => handleCardClick(entry)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleCardClick(entry);
+                    }
+                  }}
+                  className={`hero-curved-card hero-scroll-card product-interactive-card soap-animated-card absolute cursor-pointer ${slug === 'beetroot-lip-balm' ? 'balm-animated-card' : ''} ${isCardActive(idx) ? "soap-is-open is-active-center product-state-open" : ""}`}
+                  data-product-id={slug}
+                  data-product-name={`EARTHGLAZE ${prod.name}`}
+                  data-product-price={`₹${prod.sale_price || prod.price || 0}`}
+                  data-product-desc={prod.tagline || prod.description || ''}
+                  tabIndex={0}
+                  role="link"
+                  aria-label={`View EARTHGLAZE ${prod.name}`}
+                >
+                  <div className={`product-pedestal-rings soap-pedestal-rings ${getProductGlowClass(prod)}`} aria-hidden="true">
+                    <img src="/assets/pedestal-glow-rings.svg" alt="" className="w-full h-full object-contain pointer-events-none" />
+                  </div>
+                  <div className={`product-light-rays soap-light-rays ${getProductGlowClass(prod)}`} aria-hidden="true">
+                    <img src="/assets/cream-light-rays.svg" alt="" className="w-full h-full object-contain pointer-events-none" />
+                  </div>
+                  <div className="product-lift-arrows soap-lift-arrows" aria-hidden="true">
+                    <img src="/assets/cap-lift-arrows.svg" alt="" className="w-full h-full object-contain pointer-events-none" />
+                  </div>
+                  <div className="product-assembly-stage soap-assembly-stage hero-mini-stage relative flex items-center justify-center">
+                    <div className="champagne-gold-glow pointer-events-none" aria-hidden="true"></div>
+                    <div className="champagne-sparkles-wrap pointer-events-none select-none" aria-hidden="true">
+                      <span className="c-sparkle c-sparkle-1">✦</span>
+                      <span className="c-sparkle c-sparkle-2">✧</span>
+                      <span className="c-sparkle c-sparkle-3">✦</span>
+                      <span className="c-sparkle c-sparkle-4">✧</span>
+                    </div>
+                    <div className="product-closed-layer soap-closed-layer w-full h-full flex items-center justify-center select-none pointer-events-none">
+                      <img src={getProductImage(prod, false, entry.closedOverride)} alt={`EARTHGLAZE ${prod.name} (Closed Packaging)`} className="w-full h-auto object-contain pointer-events-none drop-shadow-md" />
+                    </div>
+                    <div className="product-open-layer soap-open-layer absolute inset-0 w-full h-full flex items-center justify-center select-none pointer-events-none">
+                      <img src={getProductImage(prod, true, entry.openOverride)} alt={`EARTHGLAZE ${prod.name} - Open Packaging`} className="w-full h-auto object-contain pointer-events-none drop-shadow-xl" />
+                    </div>
+                    <div className={`soap-inner-glow ${getProductGlowClass(prod)}`} aria-hidden="true"></div>
+                  </div>
                 </div>
-
-                <div className="product-closed-layer soap-closed-layer w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src={getProductImage(heroProducts[0], false, heroData.carousel_card_1_closed_image)} alt={`EARTHGLAZE ${heroProducts[0].name} (Closed Packaging)`} className="w-full h-auto object-contain pointer-events-none drop-shadow-md" />
-                </div>
-                <div className="product-open-layer soap-open-layer absolute inset-0 w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src={getProductImage(heroProducts[0], true, heroData.carousel_card_1_open_image)} alt={`EARTHGLAZE ${heroProducts[0].name} - Open Packaging`} className="w-full h-auto object-contain pointer-events-none drop-shadow-xl" />
-                </div>
-                <div className={`soap-inner-glow ${getProductGlowClass(heroProducts[0])}`} aria-hidden="true"></div>
-              </div>
-            </div>
-
-            {/* Product 1 */}
-            <div 
-              data-card-index="1" 
-              style={getCardStyle(1)} 
-              onClick={() => selectCard(1)} 
-              className={`hero-curved-card hero-scroll-card product-interactive-card soap-animated-card absolute cursor-pointer ${heroProducts[1].slug === 'beetroot-lip-balm' ? 'balm-animated-card' : ''} ${isCardActive(1) ? "soap-is-open is-active-center product-state-open" : ""}`}
-              data-product-id={heroProducts[1].slug || heroProducts[1].id}
-              data-product-name={`EARTHGLAZE ${heroProducts[1].name}`}
-              data-product-price={`₹${heroProducts[1].sale_price || heroProducts[1].price || 0}`}
-              data-product-desc={heroProducts[1].tagline || heroProducts[1].description || ''}
-              tabIndex="0"
-              role="button"
-              aria-label={`EARTHGLAZE ${heroProducts[1].name} - Click to bring to centre and open`}
-            >
-              <div className={`product-pedestal-rings soap-pedestal-rings ${getProductGlowClass(heroProducts[1])}`} aria-hidden="true">
-                <img src="/assets/pedestal-glow-rings.svg" alt="" className="w-full h-full object-contain pointer-events-none" />
-              </div>
-              <div className={`product-light-rays soap-light-rays ${getProductGlowClass(heroProducts[1])}`} aria-hidden="true">
-                <img src="/assets/cream-light-rays.svg" alt="" className="w-full h-full object-contain pointer-events-none" />
-              </div>
-              <div className="product-lift-arrows soap-lift-arrows" aria-hidden="true">
-                <img src="/assets/cap-lift-arrows.svg" alt="" className="w-full h-full object-contain pointer-events-none" />
-              </div>
-              <div className="product-assembly-stage soap-assembly-stage hero-mini-stage relative flex items-center justify-center">
-                {/* Soft Golden Glow for Selected Card */}
-                <div className="champagne-gold-glow pointer-events-none" aria-hidden="true"></div>
-
-                {/* A few delicate tiny sparkles */}
-                <div className="champagne-sparkles-wrap pointer-events-none select-none" aria-hidden="true">
-                  <span className="c-sparkle c-sparkle-1">✦</span>
-                  <span className="c-sparkle c-sparkle-2">✧</span>
-                  <span className="c-sparkle c-sparkle-3">✦</span>
-                  <span className="c-sparkle c-sparkle-4">✧</span>
-                </div>
-
-                <div className="product-closed-layer soap-closed-layer w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src={getProductImage(heroProducts[1], false, heroData.carousel_card_2_closed_image)} alt={`EARTHGLAZE ${heroProducts[1].name} (Closed Packaging)`} className="w-full h-auto object-contain pointer-events-none drop-shadow-md" />
-                </div>
-                <div className="product-open-layer soap-open-layer absolute inset-0 w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src={getProductImage(heroProducts[1], true, heroData.carousel_card_2_open_image)} alt={`EARTHGLAZE ${heroProducts[1].name} - Open Packaging`} className="w-full h-auto object-contain pointer-events-none drop-shadow-xl" />
-                </div>
-                <div className={`soap-inner-glow ${getProductGlowClass(heroProducts[1])}`} aria-hidden="true"></div>
-              </div>
-            </div>
-
-            {/* Product 2 */}
-            <div 
-              data-card-index="2" 
-              style={getCardStyle(2)} 
-              onClick={() => selectCard(2)} 
-              className={`hero-curved-card hero-scroll-card product-interactive-card soap-animated-card absolute cursor-pointer ${heroProducts[2].slug === 'beetroot-lip-balm' ? 'balm-animated-card' : ''} ${isCardActive(2) ? "soap-is-open is-active-center product-state-open" : ""}`}
-              data-product-id={heroProducts[2].slug || heroProducts[2].id}
-              data-product-name={`EARTHGLAZE ${heroProducts[2].name}`}
-              data-product-price={`₹${heroProducts[2].sale_price || heroProducts[2].price || 0}`}
-              data-product-desc={heroProducts[2].tagline || heroProducts[2].description || ''}
-              tabIndex="0"
-              role="button"
-              aria-label={`EARTHGLAZE ${heroProducts[2].name} - Click to bring to centre and open`}
-            >
-              <div className={`product-pedestal-rings soap-pedestal-rings ${getProductGlowClass(heroProducts[2])}`} aria-hidden="true">
-                <img src="/assets/pedestal-glow-rings.svg" alt="" className="w-full h-full object-contain pointer-events-none" />
-              </div>
-              <div className={`product-light-rays soap-light-rays ${getProductGlowClass(heroProducts[2])}`} aria-hidden="true">
-                <img src="/assets/cream-light-rays.svg" alt="" className="w-full h-full object-contain pointer-events-none" />
-              </div>
-              <div className="product-lift-arrows soap-lift-arrows" aria-hidden="true">
-                <img src="/assets/cap-lift-arrows.svg" alt="" className="w-full h-full object-contain pointer-events-none" />
-              </div>
-              <div className="product-assembly-stage soap-assembly-stage hero-mini-stage relative flex items-center justify-center">
-                {/* Soft Golden Glow for Selected Card */}
-                <div className="champagne-gold-glow pointer-events-none" aria-hidden="true"></div>
-
-                {/* A few delicate tiny sparkles */}
-                <div className="champagne-sparkles-wrap pointer-events-none select-none" aria-hidden="true">
-                  <span className="c-sparkle c-sparkle-1">✦</span>
-                  <span className="c-sparkle c-sparkle-2">✧</span>
-                  <span className="c-sparkle c-sparkle-3">✦</span>
-                  <span className="c-sparkle c-sparkle-4">✧</span>
-                </div>
-
-                <div className="product-closed-layer soap-closed-layer w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src={getProductImage(heroProducts[2], false, heroData.carousel_card_3_closed_image)} alt={`EARTHGLAZE ${heroProducts[2].name} (Closed Packaging)`} className="w-full h-auto object-contain pointer-events-none drop-shadow-md" />
-                </div>
-                <div className="product-open-layer soap-open-layer absolute inset-0 w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src={getProductImage(heroProducts[2], true, heroData.carousel_card_3_open_image)} alt={`EARTHGLAZE ${heroProducts[2].name} - Open Packaging`} className="w-full h-auto object-contain pointer-events-none drop-shadow-xl" />
-                </div>
-                <div className={`soap-inner-glow ${getProductGlowClass(heroProducts[2])}`} aria-hidden="true"></div>
-              </div>
-            </div>
-
-            {/* Product 3 */}
-            <div 
-              data-card-index="3" 
-              style={getCardStyle(3)} 
-              onClick={() => selectCard(3)} 
-              className={`hero-curved-card hero-scroll-card product-interactive-card soap-animated-card ${heroProducts[3].slug === 'beetroot-lip-balm' ? 'balm-animated-card' : ''} absolute cursor-pointer ${isCardActive(3) ? "soap-is-open is-active-center product-state-open" : ""}`}
-              data-product-id={heroProducts[3].slug || heroProducts[3].id}
-              data-product-name={`EARTHGLAZE ${heroProducts[3].name}`}
-              data-product-price={`₹${heroProducts[3].sale_price || heroProducts[3].price || 0}`}
-              data-product-desc={heroProducts[3].tagline || heroProducts[3].description || ''}
-              tabIndex="0"
-              role="button"
-              aria-label={`EARTHGLAZE ${heroProducts[3].name} - Click to bring to centre and open`}
-            >
-              <div className={`product-pedestal-rings soap-pedestal-rings ${getProductGlowClass(heroProducts[3])}`} aria-hidden="true">
-                <img src="/assets/pedestal-glow-rings.svg" alt="" className="w-full h-full object-contain pointer-events-none" />
-              </div>
-              <div className={`product-light-rays soap-light-rays ${getProductGlowClass(heroProducts[3])}`} aria-hidden="true">
-                <img src="/assets/cream-light-rays.svg" alt="" className="w-full h-full object-contain pointer-events-none" />
-              </div>
-              <div className="product-lift-arrows soap-lift-arrows" aria-hidden="true">
-                <img src="/assets/cap-lift-arrows.svg" alt="" className="w-full h-full object-contain pointer-events-none" />
-              </div>
-              <div className="product-assembly-stage soap-assembly-stage hero-mini-stage relative flex items-center justify-center">
-                {/* Soft Golden Glow for Selected Card */}
-                <div className="champagne-gold-glow pointer-events-none" aria-hidden="true"></div>
-
-                {/* A few delicate tiny sparkles */}
-                <div className="champagne-sparkles-wrap pointer-events-none select-none" aria-hidden="true">
-                  <span className="c-sparkle c-sparkle-1">✦</span>
-                  <span className="c-sparkle c-sparkle-2">✧</span>
-                  <span className="c-sparkle c-sparkle-3">✦</span>
-                  <span className="c-sparkle c-sparkle-4">✧</span>
-                </div>
-
-                <div className="product-closed-layer soap-closed-layer w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src={getProductImage(heroProducts[3], false, heroData.carousel_card_4_closed_image)} alt={`EARTHGLAZE ${heroProducts[3].name} (Closed Packaging)`} className="w-full h-auto object-contain pointer-events-none drop-shadow-md" />
-                </div>
-                <div className="product-open-layer soap-open-layer absolute inset-0 w-full h-full flex items-center justify-center select-none pointer-events-none">
-                  <img src={getProductImage(heroProducts[3], true, heroData.carousel_card_4_open_image)} alt={`EARTHGLAZE ${heroProducts[3].name} - Open Packaging`} className="w-full h-auto object-contain pointer-events-none drop-shadow-xl" />
-                </div>
-                <div className={`soap-inner-glow ${getProductGlowClass(heroProducts[3])}`} aria-hidden="true"></div>
-              </div>
-            </div>
+              );
+            })}
 
           </div>
 

@@ -55,16 +55,18 @@ export default function CmsEditorView({
   const points = Array.isArray(currentData.points) ? currentData.points : [];
   const imageKeys = Object.keys(currentData).filter(
     (k) =>
-      k.includes('image') ||
-      k.includes('img') ||
-      k === 'logo' ||
-      k === 'banner_image' ||
-      k === 'og_image'
+      !(selectedPage === 'home' && selectedSection === 'hero' && k.startsWith('carousel_card_')) &&
+      (k.includes('image') ||
+        k.includes('img') ||
+        k === 'logo' ||
+        k === 'banner_image' ||
+        k === 'og_image')
   );
 
   const carouselProductIds = Array.isArray(currentData.carousel_product_ids)
     ? currentData.carousel_product_ids
     : ['goat-milk-soap', 'manjistha-soap', 'neem-soap', 'beetroot-lip-balm'];
+  const [newCarouselProductSlug, setNewCarouselProductSlug] = useState('');
 
   const handleDirectUpload = async (fieldKey, file) => {
     if (!file) return;
@@ -385,7 +387,7 @@ export default function CmsEditorView({
       </div>
 
       {/* Accordion 2: Hero Carousel Products OR Customer Favourites OR Combo/NewlyLaunched OR Product Routine Manager */}
-      {(selectedSection === 'hero' && 'carousel_product_ids' in currentData) ||
+      {(selectedSection === 'hero' && ('carousel_items' in currentData || 'carousel_product_ids' in currentData)) ||
       selectedSection === 'favourites' ||
       selectedSection === 'combo' ||
       selectedSection === 'newly_launched' ||
@@ -398,7 +400,7 @@ export default function CmsEditorView({
           >
             <span className="font-serif font-bold text-base text-[#1E3B2B]">
               {selectedSection === 'hero'
-                ? '🎠 Hero Carousel Product Order'
+                ? '🎠 Hero Product Carousel Manager'
                 : selectedSection === 'combo'
                   ? '🎁 Combo Included Products'
                   : selectedSection === 'newly_launched'
@@ -594,33 +596,294 @@ export default function CmsEditorView({
                   </div>
                 );
               })()}
-              {selectedSection === 'hero' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  {Array.from({ length: 4 }, (_, index) => {
-                    const value = carouselProductIds[index] || '';
-                    return (
-                      <label key={index} className="block text-xs font-bold text-stone-700">
-                        Carousel Card {index + 1}
-                        <select
-                          value={value}
-                          onChange={(e) => {
-                            const next = [...carouselProductIds];
-                            next[index] = e.target.value;
-                            onUpdateField(selectedPage, selectedSection, 'carousel_product_ids', next);
-                          }}
-                          className="mt-1 w-full px-3 py-2 rounded-xl border border-stone-300 bg-stone-50 text-xs"
-                        >
-                          {products.map((p) => (
-                            <option key={p.slug || p.id} value={p.slug || String(p.id)}>
-                              {p.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    );
-                  })}
-                </div>
-              )}
+              {selectedSection === 'hero' && (() => {
+                const carouselItems = Array.isArray(currentData.carousel_items)
+                  ? currentData.carousel_items
+                  : carouselProductIds.map((pid, idx) => ({
+                      id: `${pid}-${idx}`,
+                      product_id: pid,
+                      closed_image: currentData[`carousel_card_${idx + 1}_closed_image`] || '',
+                      open_image: currentData[`carousel_card_${idx + 1}_open_image`] || '',
+                      link: `/product?id=${pid}`,
+                      enabled: true,
+                    }));
+
+                const syncCarouselItems = (nextItems) => {
+                  onUpdateField(selectedPage, selectedSection, 'carousel_items', nextItems);
+                  onUpdateField(
+                    selectedPage,
+                    selectedSection,
+                    'carousel_product_ids',
+                    nextItems.filter((it) => it.enabled !== false).map((it) => it.product_id)
+                  );
+                };
+
+                const updateCarouselItem = (idx, patch) => {
+                  const next = carouselItems.map((it, i) => (i === idx ? { ...it, ...patch } : it));
+                  syncCarouselItems(next);
+                };
+
+                const moveCarouselItem = (idx, dir) => {
+                  const target = idx + dir;
+                  if (target < 0 || target >= carouselItems.length) return;
+                  const next = [...carouselItems];
+                  [next[idx], next[target]] = [next[target], next[idx]];
+                  syncCarouselItems(next);
+                };
+
+                const removeCarouselItem = (idx) => {
+                  const next = carouselItems.filter((_, i) => i !== idx);
+                  syncCarouselItems(next);
+                };
+
+                const addCarouselItem = () => {
+                  const fallbackSlug = products[0]?.slug || String(products[0]?.id || 'goat-milk-soap');
+                  const targetSlug = newCarouselProductSlug || fallbackSlug;
+                  const newItem = {
+                    id: `${targetSlug}-${Date.now()}`,
+                    product_id: targetSlug,
+                    closed_image: '',
+                    open_image: '',
+                    link: `/product?id=${targetSlug}`,
+                    enabled: true,
+                  };
+                  syncCarouselItems([...carouselItems, newItem]);
+                };
+
+                const handleCarouselImageUpload = async (idx, field, file) => {
+                  if (!file) return;
+                  const formData = new FormData();
+                  formData.append('file', file);
+                  formData.append('page_tag', 'home');
+                  const res = await api.admin.uploadMedia(formData);
+                  if (res?.success && res.url) {
+                    updateCarouselItem(idx, { [field]: res.url });
+                    notify?.(`Uploaded ${field === 'open_image' ? 'open' : 'sealed'} image for carousel card #${idx + 1}. Click Publish to go live.`);
+                  } else {
+                    notify?.(res?.message || 'Image upload failed.', 'error');
+                  }
+                };
+
+                return (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-stone-100">
+                      <p className="text-xs text-stone-600">
+                        Manage products shown in the Homepage Hero 3D Carousel. Removing a product here only removes it from the hero carousel — your Shop &amp; Inventory products remain untouched.
+                      </p>
+                      <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#E3EBE4] text-[#1E3B2B]">
+                        {carouselItems.filter((it) => it.enabled !== false).length} Active / {carouselItems.length} Total
+                      </span>
+                    </div>
+
+                    {carouselItems.length === 0 ? (
+                      <div className="p-4 rounded-xl border border-dashed border-stone-300 bg-stone-50 text-center text-xs text-stone-500">
+                        No products in the Hero Carousel. Add a product below to display it on the homepage.
+                      </div>
+                    ) : (
+                      <div className="space-y-3">
+                        {carouselItems.map((item, idx) => {
+                          const prod = products.find(
+                            (p) => String(p.slug || p.id) === String(item.product_id)
+                          );
+                          const isEnabled = item.enabled !== false;
+                          const defaultClosed = prod?.image_closed || prod?.image || '/assets/goatmilk_closed.png';
+                          const defaultOpen = prod?.image_open || prod?.image_photo || prod?.image_closed || defaultClosed;
+                          const previewClosed = item.closed_image || defaultClosed;
+                          const previewOpen = item.open_image || defaultOpen;
+
+                          return (
+                            <div
+                              key={item.id || `${item.product_id}-${idx}`}
+                              className={`p-4 rounded-xl border space-y-3 transition ${
+                                isEnabled ? 'bg-stone-50/70 border-stone-200' : 'bg-stone-100/80 border-stone-200 opacity-75'
+                              }`}
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center gap-3">
+                                  <img
+                                    src={previewClosed}
+                                    alt={prod?.name || item.product_id}
+                                    className="w-11 h-11 object-contain rounded-lg bg-white border border-stone-200 p-1"
+                                  />
+                                  <div>
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-xs font-bold text-[#1E3B2B]">
+                                        #{idx + 1} • {prod?.name || item.product_id}
+                                      </span>
+                                      <span
+                                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                          isEnabled ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-600'
+                                        }`}
+                                      >
+                                        {isEnabled ? 'Enabled' : 'Disabled'}
+                                      </span>
+                                    </div>
+                                    <p className="text-[11px] text-stone-500">
+                                      {prod ? `₹${prod.sale_price || prod.price}` : 'Product'} • Link: {item.link || `/product?id=${item.product_id}`}
+                                    </p>
+                                  </div>
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <label className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-stone-300 text-[11px] font-bold text-stone-700 cursor-pointer">
+                                    <input
+                                      type="checkbox"
+                                      checked={isEnabled}
+                                      onChange={(e) => updateCarouselItem(idx, { enabled: e.target.checked })}
+                                    />
+                                    <span>Visible</span>
+                                  </label>
+                                  <button
+                                    type="button"
+                                    disabled={idx === 0}
+                                    onClick={() => moveCarouselItem(idx, -1)}
+                                    title="Move up"
+                                    className="px-2 py-1 rounded-lg bg-white border border-stone-300 text-xs font-bold disabled:opacity-40 cursor-pointer"
+                                  >
+                                    ↑
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={idx === carouselItems.length - 1}
+                                    onClick={() => moveCarouselItem(idx, 1)}
+                                    title="Move down"
+                                    className="px-2 py-1 rounded-lg bg-white border border-stone-300 text-xs font-bold disabled:opacity-40 cursor-pointer"
+                                  >
+                                    ↓
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => removeCarouselItem(idx)}
+                                    className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-[11px] font-bold cursor-pointer"
+                                  >
+                                    Remove
+                                  </button>
+                                </div>
+                              </div>
+
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <label className="block text-[11px] font-bold text-stone-700">
+                                  Product from Catalog
+                                  <select
+                                    value={item.product_id || ''}
+                                    onChange={(e) => {
+                                      const nextSlug = e.target.value;
+                                      const wasDefaultLink = !item.link || item.link === `/product?id=${item.product_id}`;
+                                      updateCarouselItem(idx, {
+                                        product_id: nextSlug,
+                                        ...(wasDefaultLink ? { link: `/product?id=${nextSlug}` } : {}),
+                                      });
+                                    }}
+                                    className="mt-1 w-full px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs"
+                                  >
+                                    {products.map((p) => (
+                                      <option key={p.slug || p.id} value={p.slug || String(p.id)}>
+                                        {p.name} (₹{p.sale_price || p.price})
+                                      </option>
+                                    ))}
+                                  </select>
+                                </label>
+
+                                <label className="block text-[11px] font-bold text-stone-700">
+                                  Destination URL on Click (Product or Collection)
+                                  <input
+                                    type="text"
+                                    value={item.link || `/product?id=${item.product_id}`}
+                                    onChange={(e) => updateCarouselItem(idx, { link: e.target.value })}
+                                    placeholder={`/product?id=${item.product_id}`}
+                                    className="mt-1 w-full px-3 py-1.5 rounded-lg border border-stone-300 bg-white text-xs font-mono"
+                                  />
+                                </label>
+                              </div>
+
+                              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                {[
+                                  { field: 'closed_image', label: 'Sealed Packaging Image', preview: previewClosed },
+                                  { field: 'open_image', label: 'Open Packaging Image', preview: previewOpen },
+                                ].map(({ field, label, preview }) => {
+                                  const hasCustom = Boolean(item[field]);
+                                  return (
+                                    <div key={field} className="p-3 rounded-xl bg-white border border-stone-200 space-y-2">
+                                      <div className="flex items-center justify-between">
+                                        <span className="text-[11px] font-bold text-[#1E3B2B]">{label}</span>
+                                        <span className="text-[10px] text-stone-400">
+                                          {hasCustom ? 'Custom override' : 'Product default'}
+                                        </span>
+                                      </div>
+                                      <div className="h-20 rounded-lg bg-stone-50 border border-stone-100 flex items-center justify-center overflow-hidden p-1">
+                                        <img src={preview} alt={label} className="max-h-full max-w-full object-contain" />
+                                      </div>
+                                      <input
+                                        type="text"
+                                        value={item[field] || ''}
+                                        onChange={(e) => updateCarouselItem(idx, { [field]: e.target.value })}
+                                        placeholder="Blank = use product default image"
+                                        className="w-full px-2.5 py-1 rounded-lg border border-stone-300 bg-stone-50 text-[11px] font-mono"
+                                      />
+                                      <div className="flex items-center gap-1.5">
+                                        <label className="flex-1 text-center py-1 px-2 rounded-lg border border-stone-300 bg-white hover:bg-[#E3EBE4] text-[11px] font-bold text-[#1E3B2B] cursor-pointer">
+                                          Upload
+                                          <input
+                                            type="file"
+                                            accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                                            className="hidden"
+                                            onChange={(e) => handleCarouselImageUpload(idx, field, e.target.files?.[0])}
+                                          />
+                                        </label>
+                                        {onOpenMediaPicker && (
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              onOpenMediaPicker((url) => updateCarouselItem(idx, { [field]: url }))
+                                            }
+                                            className="flex-1 py-1 px-2 rounded-lg bg-[#1E3B2B] text-white text-[11px] font-bold cursor-pointer"
+                                          >
+                                            Media
+                                          </button>
+                                        )}
+                                        {hasCustom && (
+                                          <button
+                                            type="button"
+                                            onClick={() => updateCarouselItem(idx, { [field]: '' })}
+                                            className="py-1 px-2 rounded-lg bg-red-50 text-red-700 text-[11px] font-bold cursor-pointer"
+                                          >
+                                            Clear
+                                          </button>
+                                        )}
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <div className="pt-2 border-t border-stone-100 flex flex-wrap items-center gap-2">
+                      <select
+                        value={newCarouselProductSlug || (products[0]?.slug || String(products[0]?.id || ''))}
+                        onChange={(e) => setNewCarouselProductSlug(e.target.value)}
+                        className="flex-1 min-w-[200px] px-3 py-2 rounded-xl border border-stone-300 bg-stone-50 text-xs"
+                      >
+                        {products.map((p) => (
+                          <option key={p.slug || p.id} value={p.slug || String(p.id)}>
+                            {p.name} (₹{p.sale_price || p.price})
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={addCarouselItem}
+                        className="px-4 py-2 rounded-xl bg-[#1E3B2B] hover:bg-[#173D2B] text-white text-xs font-bold cursor-pointer"
+                      >
+                        + Add Product to Carousel
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {selectedSection === 'favourites' && (
                 <div className="space-y-4">
