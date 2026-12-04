@@ -115,8 +115,8 @@ export default function ComboOffer() {
       name: 'Manjistha Soap',
       weight: '100 g',
       benefit: 'Purifies & brightens skin',
-      closedImg: '/assets/manjistha_closed_box.png',
-      openImg: '/assets/manjistha_open_box.png',
+      closedImg: comboData.manjistha_closed_image || '/assets/manjistha_closed_box.png',
+      openImg: comboData.manjistha_open_image || comboData.manjistha_closed_image || '/assets/manjistha_open_box.png',
       alt: 'EarthGlaze Manjistha Soap',
     },
     {
@@ -125,8 +125,8 @@ export default function ComboOffer() {
       name: 'Goat Milk Soap',
       weight: '100 g',
       benefit: 'Deep creamy nourishment',
-      closedImg: '/assets/goatmilksoap_close_box.png',
-      openImg: '/assets/goatmilksoap_open_box.png',
+      closedImg: comboData.goat_milk_closed_image || '/assets/goatmilksoap_close_box.png',
+      openImg: comboData.goat_milk_open_image || comboData.goat_milk_closed_image || '/assets/goatmilksoap_open_box.png',
       alt: 'EarthGlaze Goat Milk Soap',
     },
     {
@@ -135,8 +135,8 @@ export default function ComboOffer() {
       name: 'Beet Root Lip Balm',
       weight: '10 g',
       benefit: 'Soft glossy rosy tint',
-      closedImg: '/assets/lip_balm_closed_box.png',
-      openImg: '/assets/lipbalmopenbox.png',
+      closedImg: comboData.beetroot_closed_image || '/assets/lip_balm_closed_box.png',
+      openImg: comboData.beetroot_open_image || comboData.beetroot_closed_image || '/assets/lipbalmopenbox.png',
       alt: 'EarthGlaze Beet Root Lip Balm',
     },
   ];
