@@ -31,6 +31,8 @@ export default function NewlyLaunched() {
     }
   };
 
+  if (newlyData?.enabled === false) return null;
+
   return (
     <section 
       id="newly-launched" 

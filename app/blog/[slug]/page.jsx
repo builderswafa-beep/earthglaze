@@ -1,21 +1,68 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useParams } from 'next/navigation';
 import { useSiteContent } from '../../../hooks/useSiteContent';
+import api from '../../../lib/api';
 
 export default function BlogPostDetail() {
+  const params = useParams();
+  const slug = params?.slug ? String(params.slug) : '';
   const { getSection } = useSiteContent();
-  const article = getSection('blog', 'detail');
-  const routineSteps = Array.isArray(article.points) ? article.points : [];
+  const defaultArticle = getSection('blog', 'detail');
+  const [dbPost, setDbPost] = useState(null);
+  const [relatedPosts, setRelatedPosts] = useState([]);
+
+  useEffect(() => {
+    if (!slug) return;
+    let active = true;
+    api.blog
+      .getPost(slug)
+      .then((res) => {
+        if (active && res?.success && res?.post) {
+          setDbPost(res.post);
+          if (Array.isArray(res.related)) setRelatedPosts(res.related);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [slug]);
+
+  const article = dbPost
+    ? {
+        ...defaultArticle,
+        eyebrow: dbPost.category || defaultArticle.eyebrow,
+        title: dbPost.title,
+        title_highlight: '',
+        subtitle: dbPost.excerpt || '',
+        date: dbPost.published_at || defaultArticle.date,
+        read_time: dbPost.read_time || defaultArticle.read_time,
+        image: dbPost.image_url || defaultArticle.image,
+        hero_alt: dbPost.image_alt || dbPost.title,
+        intro: dbPost.content || dbPost.excerpt || '',
+        author: dbPost.author || 'EarthGlaze Botanical Team',
+        tags: dbPost.tags
+          ? String(dbPost.tags)
+              .split(',')
+              .map((t) => t.trim())
+              .filter(Boolean)
+          : defaultArticle.tags,
+      }
+    : defaultArticle;
+
+  const routineSteps = dbPost ? [] : Array.isArray(article.points) ? article.points : [];
   const tags = Array.isArray(article.tags) ? article.tags : [];
   const [email, setEmail] = useState('');
   const [subscribed, setSubscribed] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const handleNewsletterSubmit = (e) => {
+  const handleNewsletterSubmit = async (e) => {
     e.preventDefault();
     if (!email || !email.includes('@')) return;
+    await api.contact.subscribeNewsletter(email).catch(() => {});
     setSubscribed(true);
     setTimeout(() => {
       setSubscribed(false);

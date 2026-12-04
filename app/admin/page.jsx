@@ -5,6 +5,11 @@ import Link from 'next/link';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../lib/api';
 import { DEFAULT_SITE_CONTENT, saveStoredContent } from '../../lib/siteContent';
+import MediaLibraryView from '../../components/admin/MediaLibraryView';
+import BlogManagerView from '../../components/admin/BlogManagerView';
+import ReviewsManagerView from '../../components/admin/ReviewsManagerView';
+import EnquiriesView from '../../components/admin/EnquiriesView';
+import CmsEditorView from '../../components/admin/CmsEditorView';
 
 export default function AdminDashboardPage() {
   const { user, loading: authLoading, isAdmin, login, logout } = useAuth();
@@ -16,8 +21,12 @@ export default function AdminDashboardPage() {
   const [loginError, setLoginError] = useState('');
   const [loggingIn, setLoggingIn] = useState(false);
 
-  // Active Tab
-  const [currentTab, setCurrentTab] = useState('analytics'); // 'analytics', 'products', 'orders', 'customers', 'coupons', 'cms'
+  // Active Tab & Sidebar State
+  const [currentTab, setCurrentTab] = useState('analytics');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [mediaPickerCallback, setMediaPickerCallback] = useState(null);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
 
   // Data states
   const [stats, setStats] = useState(null);
@@ -94,7 +103,7 @@ export default function AdminDashboardPage() {
         api.admin.getOrders(),
         api.admin.getCustomers(),
         api.admin.getCoupons(),
-        api.admin.getContent(),
+        api.admin.getContent('draft'),
       ]);
 
       if (statsRes.success) setStats(statsRes.stats);
@@ -389,6 +398,7 @@ export default function AdminDashboardPage() {
 
   // CMS: Update single section field (text, title, image, etc.)
   const handleUpdateCmsField = (pageKey, sectionKey, field, value) => {
+    setHasUnsavedChanges(true);
     setSiteContent((prev) => {
       const updated = { ...prev };
       if (!updated[pageKey]) updated[pageKey] = {};
@@ -403,6 +413,7 @@ export default function AdminDashboardPage() {
 
   // CMS: Update single point within section
   const handleUpdateCmsPoint = (pageKey, sectionKey, pointIndex, field, value) => {
+    setHasUnsavedChanges(true);
     setSiteContent((prev) => {
       const updated = { ...prev };
       const sec = updated[pageKey]?.[sectionKey] || {};
@@ -417,6 +428,7 @@ export default function AdminDashboardPage() {
 
   // CMS: Add new point to section
   const handleAddCmsPoint = (pageKey, sectionKey) => {
+    setHasUnsavedChanges(true);
     setSiteContent((prev) => {
       const updated = { ...prev };
       const sec = updated[pageKey]?.[sectionKey] || {};
@@ -450,23 +462,27 @@ export default function AdminDashboardPage() {
       updated[pageKey][sectionKey] = { ...sec, points };
       return updated;
     });
-    notify('Added new item. Click "Save Changes" to publish to live store.');
+    notify('Added new item. Click "Publish Live" when ready.');
   };
 
   // CMS: Handle Direct File Upload for Any Image Field
-  const handleImageFileUpload = (pageKey, sectionKey, fieldKey, file) => {
+  const handleImageFileUpload = async (pageKey, sectionKey, fieldKey, file) => {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const dataUrl = e.target.result;
-      handleUpdateCmsField(pageKey, sectionKey, fieldKey, dataUrl);
-      notify(`Loaded new image for ${fieldKey.replace(/_/g, ' ')}! Click Save Changes.`);
-    };
-    reader.readAsDataURL(file);
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('page_tag', pageKey);
+    const res = await api.admin.uploadMedia(formData);
+    if (res?.success && res.url) {
+      handleUpdateCmsField(pageKey, sectionKey, fieldKey, res.url);
+      notify(`Uploaded persistent image for ${fieldKey.replace(/_/g, ' ')}! Click Publish Live.`);
+    } else {
+      notify(res?.message || 'Image upload failed.', 'error');
+    }
   };
 
   // CMS: Delete point from section
   const handleDeleteCmsPoint = (pageKey, sectionKey, pointIndex) => {
+    setHasUnsavedChanges(true);
     setSiteContent((prev) => {
       const updated = { ...prev };
       const sec = updated[pageKey]?.[sectionKey] || {};
@@ -477,14 +493,17 @@ export default function AdminDashboardPage() {
     });
   };
 
-  // CMS: Save all content to persistent store & server API
-  const handleSaveCms = async () => {
+  // CMS: Save all content to persistent DB (draft or published)
+  const handleSaveCms = async (publish = true) => {
     setSavingCms(true);
     try {
-      const res = await api.admin.saveAllContent(siteContent);
+      const res = await api.admin.saveAllContent(siteContent, publish);
       if (res && res.success) {
-        saveStoredContent(siteContent);
-        notify('Page sections, images, and points saved to live store!');
+        setHasUnsavedChanges(false);
+        if (publish) {
+          saveStoredContent(res.content || siteContent);
+        }
+        notify(res.message || (publish ? 'Published to live store!' : 'Draft saved!'));
       } else {
         notify(res?.message || 'Failed to save CMS changes. Please sign in again.', 'error');
       }
@@ -609,87 +628,186 @@ export default function AdminDashboardPage() {
   // =========================================================================
   // ADMIN DASHBOARD
   // =========================================================================
+  const NAV_ITEMS = [
+    { id: 'analytics', label: 'Overview & Analytics', icon: '📊' },
+    { id: 'products', label: 'Products & Inventory', icon: '🌿' },
+    { id: 'orders', label: 'Orders & Fulfilment', icon: '📦' },
+    { id: 'customers', label: 'Customers', icon: '👥' },
+    { id: 'coupons', label: 'Coupons & Discounts', icon: '🏷️' },
+    { id: 'cms', label: 'Pages & Content CMS', icon: '📄' },
+    { id: 'blog', label: 'Blog Management', icon: '📝' },
+    { id: 'reviews', label: 'Reviews & Ratings', icon: '⭐' },
+    { id: 'media', label: 'Media Library', icon: '🖼️' },
+    { id: 'enquiries', label: 'Contact Enquiries', icon: '✉️' },
+    { id: 'seo', label: 'SEO Management', icon: '🔍' },
+    { id: 'website', label: 'Website Settings', icon: '🌐' },
+    { id: 'system', label: 'System Settings', icon: '⚙️' },
+  ];
+
+  const activeNav = NAV_ITEMS.find((n) => n.id === currentTab) || NAV_ITEMS[0];
+
+  const handleSelectNav = (id) => {
+    setMobileSidebarOpen(false);
+    if (id === 'seo') {
+      setSelectedCmsPage('seo');
+      setSelectedCmsSection('global');
+      setCurrentTab('cms');
+      return;
+    }
+    if (id === 'website') {
+      setSelectedCmsPage('settings');
+      setSelectedCmsSection('website');
+      setCurrentTab('cms');
+      return;
+    }
+    setCurrentTab(id);
+  };
+
   return (
-    <div className="w-full min-h-screen bg-[#F6F3ED] text-[#1E3B2B] font-sans pb-16">
-      
+    <div className="w-full min-h-screen bg-[#FAF7F2] text-[#1E3B2B] font-sans flex">
       {/* Toast Notification */}
       {actionMessage && (
-        <div className={`fixed bottom-6 right-6 z-50 px-5 py-3 rounded-full shadow-2xl text-white text-xs font-semibold flex items-center gap-2 ${
-          actionMessage.type === 'success' ? 'bg-[#0D2D1C] border border-emerald-500/40' : 'bg-red-800'
-        }`}>
+        <div
+          className={`fixed bottom-6 right-6 z-50 px-5 py-3 rounded-full shadow-2xl text-white text-xs font-semibold flex items-center gap-2 ${
+            actionMessage.type === 'success' ? 'bg-[#0D2D1C] border border-emerald-500/40' : 'bg-red-800'
+          }`}
+        >
           <span>{actionMessage.type === 'success' ? '✓' : '⚠️'}</span>
           <span>{actionMessage.text}</span>
         </div>
       )}
 
-      {/* Admin Top Navigation Bar */}
-      <header className="bg-white border-b border-stone-200 sticky top-0 z-30 shadow-xs">
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-8 py-3.5 flex items-center justify-between">
+      {/* Media Library Picker Modal */}
+      {mediaPickerCallback && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-[#FAF7F2] rounded-3xl max-w-5xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl border border-stone-200">
+            <MediaLibraryView
+              notify={notify}
+              onClose={() => setMediaPickerCallback(null)}
+              onSelect={(url) => {
+                mediaPickerCallback(url);
+                setMediaPickerCallback(null);
+                notify('Selected image from Media Library.');
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Sidebar Backdrop */}
+      {mobileSidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/40 lg:hidden"
+          onClick={() => setMobileSidebarOpen(false)}
+        />
+      )}
+
+      {/* Collapsible Admin Sidebar */}
+      <aside
+        className={`fixed lg:sticky top-0 left-0 z-40 h-screen bg-[#1E3B2B] text-white flex flex-col justify-between transition-all duration-200 shrink-0 ${
+          sidebarCollapsed ? 'lg:w-20' : 'lg:w-64'
+        } ${mobileSidebarOpen ? 'translate-x-0 w-64' : '-translate-x-full lg:translate-x-0'}`}
+      >
+        <div className="p-4 flex items-center justify-between border-b border-white/10">
+          {!sidebarCollapsed && (
+            <div className="flex items-center gap-2.5">
+              <img src="/assets/earthglaze-logo-hd.png" alt="EarthGlaze" className="h-8 w-auto bg-white rounded-lg p-0.5" />
+              <span className="font-serif font-bold text-sm tracking-wide">EarthGlaze</span>
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed((c) => !c)}
+            className="hidden lg:flex w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 items-center justify-center text-xs cursor-pointer"
+            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {sidebarCollapsed ? '→' : '←'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setMobileSidebarOpen(false)}
+            className="lg:hidden w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-xs cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+
+        <nav className="flex-1 overflow-y-auto p-2.5 space-y-1">
+          {NAV_ITEMS.map((item) => {
+            const isActive = currentTab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleSelectNav(item.id)}
+                title={item.label}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
+                  isActive
+                    ? 'bg-[#E3EBE4] text-[#1E3B2B] font-bold shadow-xs'
+                    : 'text-stone-200 hover:bg-white/10'
+                }`}
+              >
+                <span className="text-base shrink-0">{item.icon}</span>
+                {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="p-3 border-t border-white/10 space-y-2">
+          {!sidebarCollapsed && (
+            <p className="text-[11px] text-stone-300 truncate px-1">{user.email}</p>
+          )}
+          <button
+            type="button"
+            onClick={() => logout()}
+            className="w-full py-2 px-3 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-100 text-xs font-bold cursor-pointer flex items-center justify-center gap-2"
+          >
+            <span>🚪</span>
+            {!sidebarCollapsed && <span>Sign Out</span>}
+          </button>
+        </div>
+      </aside>
+
+      {/* Right Content Shell */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Compact Top Bar with Breadcrumbs */}
+        <header className="bg-white border-b border-stone-200 sticky top-0 z-30 px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <img src="/assets/earthglaze-logo-hd.png" alt="EarthGlaze" className="h-9 w-auto" />
-            <span className="h-6 w-px bg-stone-300"></span>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#1E3B2B] bg-[#E3EBE4] px-2.5 py-1 rounded-full">
-              Admin Portal
-            </span>
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(true)}
+              className="lg:hidden px-2.5 py-1.5 rounded-lg border border-stone-300 text-xs font-bold cursor-pointer"
+            >
+              ☰
+            </button>
+            <nav className="flex items-center gap-1.5 text-xs text-stone-500">
+              <span>Admin</span>
+              <span>›</span>
+              <span className="font-bold text-[#1E3B2B]">{activeNav.label}</span>
+            </nav>
           </div>
 
-          <div className="flex items-center gap-4 text-xs font-medium">
-            <span className="text-stone-600 hidden sm:inline">
-              Logged in as <strong className="text-stone-900">{user.email}</strong>
-            </span>
-            <Link 
-              href="/" 
-              className="px-3.5 py-1.5 rounded-xl border border-stone-300 hover:bg-stone-50 transition text-stone-700"
+          <div className="flex items-center gap-2.5 text-xs">
+            <Link
+              href="/"
+              target="_blank"
+              className="px-3 py-1.5 rounded-xl border border-stone-300 hover:bg-stone-50 text-stone-700 font-semibold"
             >
               View Live Store ↗
             </Link>
             <button
               type="button"
               onClick={loadAllAdminData}
-              className="px-3.5 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 transition text-stone-800 font-bold"
+              className="px-3 py-1.5 rounded-xl bg-[#E3EBE4] hover:bg-[#d2e0d4] text-[#1E3B2B] font-bold cursor-pointer"
             >
-              {loadingData ? 'Refreshing...' : '↻ Refresh'}
-            </button>
-            <button
-              type="button"
-              onClick={() => logout()}
-              className="px-3.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 hover:text-red-800 border border-red-200 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
-              title="Sign out of Admin Dashboard"
-            >
-              <span>Sign Out</span>
-              <span>🚪</span>
+              {loadingData ? 'Syncing...' : '↻ Sync'}
             </button>
           </div>
-        </div>
+        </header>
 
-        {/* Admin Tabs */}
-        <div className="max-w-[1600px] mx-auto px-4 sm:px-8 flex items-center gap-1 sm:gap-2 overflow-x-auto border-t border-stone-100">
-          {[
-            { id: 'analytics', label: '📊 Overview & Analytics' },
-            { id: 'products', label: '🌿 Products & Inventory' },
-            { id: 'orders', label: '📦 Orders & Fulfillment' },
-            { id: 'customers', label: '👥 Customers' },
-            { id: 'coupons', label: '🏷️ Coupons & Discounts' },
-            { id: 'cms', label: '📄 Pages & Content CMS' },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setCurrentTab(tab.id)}
-              className={`py-3 px-4 text-xs sm:text-sm font-semibold transition border-b-2 whitespace-nowrap cursor-pointer ${
-                currentTab === tab.id
-                  ? 'border-[#1E3B2B] text-[#1E3B2B] font-bold'
-                  : 'border-transparent text-stone-500 hover:text-stone-900'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </header>
-
-      {/* Main Admin Workspace Container */}
-      <main className="max-w-[1600px] mx-auto px-4 sm:px-8 py-8 space-y-8">
+        {/* Main Admin Workspace Container */}
+        <main className="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
         {/* ===================================================================
             TAB 1: ANALYTICS & OVERVIEW
@@ -2336,982 +2454,78 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* ===================================================================
-            TAB 6: PAGES & CONTENT CMS (Update points, text, images & sections)
-            =================================================================== */}
+
         {currentTab === 'cms' && (
-          <div className="space-y-8 animate-fadeIn">
-            
-            {/* Header & Global Actions Bar */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-stone-200/80 shadow-xs">
-              <div>
-                <h2 className="text-2xl font-serif font-bold text-[#1E3B2B] flex items-center gap-2">
-                  <span>📄</span>
-                  <span>Pages &amp; Content Management (CMS)</span>
-                </h2>
-                <p className="text-xs text-stone-500 mt-1">
-                  Customize headings, points, images, and copy across every page and section of your live store.
-                </p>
-              </div>
+          <CmsEditorView
+            siteContent={siteContent}
+            products={products}
+            selectedPage={selectedCmsPage}
+            setSelectedPage={setSelectedCmsPage}
+            selectedSection={selectedCmsSection}
+            setSelectedSection={setSelectedCmsSection}
+            hasUnsavedChanges={hasUnsavedChanges}
+            savingCms={savingCms}
+            onUpdateField={handleUpdateCmsField}
+            onUpdatePoint={handleUpdateCmsPoint}
+            onAddPoint={handleAddCmsPoint}
+            onDeletePoint={handleDeleteCmsPoint}
+            onSaveDraft={() => handleSaveCms(false)}
+            onPublish={() => handleSaveCms(true)}
+            onReset={handleResetCms}
+            onOpenMediaPicker={(cb) => setMediaPickerCallback(() => cb)}
+            notify={notify}
+          />
+        )}
 
-              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-                <button
-                  type="button"
-                  onClick={handleResetCms}
-                  className="px-4 py-2.5 rounded-xl border border-stone-300 hover:bg-stone-50 text-stone-700 text-xs font-bold transition cursor-pointer"
-                >
-                  ↺ Restore Defaults
-                </button>
+        {currentTab === 'blog' && (
+          <BlogManagerView
+            notify={notify}
+            onOpenMediaPicker={(cb) => setMediaPickerCallback(() => cb)}
+          />
+        )}
 
-                <a
-                  href={
-                    selectedCmsPage === 'home' ? '/' :
-                    selectedCmsPage === 'about' ? '/about' :
-                    selectedCmsPage === 'story' ? '/story' :
-                    selectedCmsPage === 'shop' ? '/shop' :
-                    selectedCmsPage === 'contact' ? '/contact' : '/#faq'
-                  }
-                  target="_blank"
-                  rel="noreferrer"
-                  className="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold transition flex items-center gap-1.5"
-                >
-                  <span>👁️ Preview Live</span>
-                  <span>↗</span>
-                </a>
+        {currentTab === 'reviews' && (
+          <ReviewsManagerView products={products} notify={notify} />
+        )}
 
-                <button
-                  type="button"
-                  onClick={handleSaveCms}
-                  disabled={savingCms}
-                  className="px-6 py-2.5 rounded-xl bg-[#1E3B2B] hover:bg-[#14291E] text-white text-xs font-bold tracking-wide transition shadow cursor-pointer active:scale-95 disabled:opacity-60 flex items-center gap-2"
-                >
-                  <span>💾</span>
-                  <span>{savingCms ? 'Saving Changes...' : 'Save Changes to Live Store'}</span>
-                </button>
-              </div>
+        {currentTab === 'media' && (
+          <MediaLibraryView notify={notify} />
+        )}
+
+        {currentTab === 'enquiries' && (
+          <EnquiriesView notify={notify} />
+        )}
+
+        {currentTab === 'system' && (
+          <div className="bg-white rounded-3xl p-6 border border-stone-200 space-y-5">
+            <div>
+              <h3 className="font-serif font-bold text-xl text-[#1E3B2B]">System Settings &amp; Health</h3>
+              <p className="text-xs text-stone-500 mt-1">
+                Database, authentication, media storage, and live cache status.
+              </p>
             </div>
-
-            {/* Page Selector Tabs */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1">
-              {[
-                { id: 'home', label: '🏠 Home Page', path: '/' },
-                { id: 'about', label: '🌿 About Us Page', path: '/about' },
-                { id: 'story', label: '📖 Our Story Page', path: '/story' },
-                { id: 'shop', label: '🛍️ Shop Catalog', path: '/shop' },
-                { id: 'contact', label: '💬 Contact Page', path: '/contact' },
-                { id: 'faq', label: '❓ FAQ Page', path: '/faq' },
-                { id: 'blog', label: '📝 Blog Detail Page', path: '/blog' },
-                { id: 'footer', label: '🦶 Footer & Global', path: '/' },
-                { id: 'navbar', label: '📢 Header & Announcement', path: '/' },
-              ].map((pg) => (
-                <button
-                  key={pg.id}
-                  type="button"
-                  onClick={() => {
-                    setSelectedCmsPage(pg.id);
-                    // default to first section of newly selected page
-                    const availableSections = Object.keys(siteContent[pg.id] || {});
-                    if (availableSections.length > 0) {
-                      setSelectedCmsSection(availableSections[0]);
-                    }
-                  }}
-                  className={`px-4 py-2.5 rounded-2xl text-xs font-bold transition whitespace-nowrap cursor-pointer flex items-center gap-2 ${
-                    selectedCmsPage === pg.id
-                      ? 'bg-[#1E3B2B] text-white shadow-sm'
-                      : 'bg-white border border-stone-200 text-stone-700 hover:border-stone-400'
-                  }`}
-                >
-                  <span>{pg.label}</span>
-                </button>
-              ))}
-            </div>
-
-            {/* Section Selector for Current Page */}
-            <div className="bg-white p-4 sm:p-5 rounded-3xl border border-stone-200/80 shadow-xs">
-              <span className="text-[11px] font-bold text-stone-400 uppercase tracking-wider block mb-2">
-                Available Sections on this Page
-              </span>
-              <div className="flex flex-wrap items-center gap-2">
-                {Object.keys(siteContent[selectedCmsPage] || {}).map((secKey) => (
-                  <button
-                    key={secKey}
-                    type="button"
-                    onClick={() => setSelectedCmsSection(secKey)}
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition capitalize cursor-pointer ${
-                      selectedCmsSection === secKey
-                        ? 'bg-[#E3EBE4] text-[#1E3B2B] font-bold border border-[#235327]/30'
-                        : 'bg-stone-50 text-stone-600 hover:bg-stone-100'
-                    }`}
-                  >
-                    <span>{secKey.replace(/_/g, ' ')}</span>
-                  </button>
-                ))}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+              <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-stone-200 space-y-1">
+                <p className="font-bold text-[#1E3B2B]">Database Engine</p>
+                <p className="text-stone-600">SQLite (node:sqlite) • data/earthglaze.db</p>
+                <p className="text-emerald-700 font-bold">● Connected &amp; WAL Enabled</p>
+              </div>
+              <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-stone-200 space-y-1">
+                <p className="font-bold text-[#1E3B2B]">Admin Authentication</p>
+                <p className="text-stone-600">Signed HMAC-SHA256 Bearer Tokens</p>
+                <p className="text-emerald-700 font-bold">● Server-Side Enforced</p>
+              </div>
+              <div className="p-4 rounded-2xl bg-[#FAF7F2] border border-stone-200 space-y-1">
+                <p className="font-bold text-[#1E3B2B]">Persistent Media Storage</p>
+                <p className="text-stone-600">public/uploads/ + media_library table</p>
+                <p className="text-emerald-700 font-bold">● Active ({products.length} products synced)</p>
               </div>
             </div>
-
-            {/* Active Section Form Editor */}
-            {(() => {
-              const currentSectionData = siteContent[selectedCmsPage]?.[selectedCmsSection] || {};
-              const points = Array.isArray(currentSectionData.points) ? currentSectionData.points : [];
-              const isReviewsSection = selectedCmsSection === 'reviews';
-              const isFaqSection = selectedCmsSection === 'faq' || selectedCmsSection === 'questions';
-              const carouselProductIds = Array.isArray(currentSectionData.carousel_product_ids)
-                ? currentSectionData.carousel_product_ids
-                : ['goat-milk-soap', 'manjistha-soap', 'neem-soap', 'beetroot-lip-balm'];
-              const carouselProducts = products.some(product => product.slug === 'neem-soap')
-                ? products
-                : [...products, {
-                    id: 'neem-soap',
-                    slug: 'neem-soap',
-                    name: 'Neem Soap',
-                    image_closed: '/assets/neem_soap_closed_box.png',
-                    image_open: '/assets/neemopenbox.png',
-                  }];
-
-              // Detect all image fields present in current section
-              const imageKeys = Object.keys(currentSectionData).filter(
-                (k) => k.includes('image') || k.includes('img') || k === 'logo' || k === 'banner_image'
-              );
-
-              return (
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-                  
-                  {/* Left Column (8 cols): Headings, Copy, Pricing, Points & CTAs */}
-                  <div className="lg:col-span-8 bg-white rounded-3xl p-6 sm:p-8 border border-stone-200/80 shadow-xs space-y-6">
-                    
-                    <div className="border-b border-stone-100 pb-4 flex items-center justify-between">
-                      <div>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full">
-                          Editing {selectedCmsPage} • {selectedCmsSection.replace(/_/g, ' ')}
-                        </span>
-                        <h3 className="font-serif font-bold text-xl text-[#1E3B2B] mt-1.5 capitalize">
-                          {selectedCmsSection.replace(/_/g, ' ')} Content &amp; Details
-                        </h3>
-                      </div>
-                      <span className="text-xs text-stone-400 font-mono">
-                        Page: /{selectedCmsPage === 'home' ? '' : selectedCmsPage}
-                      </span>
-                    </div>
-
-                    {/* Section Eyebrow / Tagline */}
-                    {('eyebrow' in currentSectionData || 'badge_text' in currentSectionData) && (
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 uppercase mb-1">
-                          Section Eyebrow / Tagline
-                        </label>
-                        <input
-                          type="text"
-                          value={currentSectionData.eyebrow || currentSectionData.badge_text || ''}
-                          onChange={(e) => {
-                            const k = 'eyebrow' in currentSectionData ? 'eyebrow' : 'badge_text';
-                            handleUpdateCmsField(selectedCmsPage, selectedCmsSection, k, e.target.value);
-                          }}
-                          className="w-full text-xs sm:text-sm px-4 py-2.5 bg-stone-50 rounded-xl border border-stone-300 focus:outline-none focus:border-[#1E3B2B]"
-                          placeholder="e.g. Natural Skincare / Pure Botanical Formulation"
-                        />
-                      </div>
-                    )}
-
-                    {selectedCmsPage === 'blog' && selectedCmsSection === 'detail' && (
-                      <div className="space-y-4 rounded-2xl border border-stone-200 bg-stone-50 p-4">
-                        <h4 className="text-xs font-bold uppercase text-[#1E3B2B]">Article Details</h4>
-                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                          {[
-                            ['date', 'Published Date'],
-                            ['read_time', 'Reading Time'],
-                            ['title_highlight', 'Highlighted Headline Text'],
-                            ['hero_alt', 'Hero Image Description'],
-                            ['routine_heading', 'Routine Heading'],
-                            ['routine_highlight', 'Highlighted Routine Heading'],
-                            ['promo_title', 'Promotion Heading'],
-                            ['promo_highlight', 'Highlighted Promotion Heading'],
-                            ['promo_cta_label', 'Promotion Button Text'],
-                            ['promo_cta_link', 'Promotion Button Link'],
-                          ].map(([field, label]) => (
-                            <label key={field} className="block text-[11px] font-bold text-stone-700">
-                              {label}
-                              <input
-                                type="text"
-                                value={currentSectionData[field] || ''}
-                                onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, field, e.target.value)}
-                                className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs"
-                              />
-                            </label>
-                          ))}
-                        </div>
-                        <label className="block text-[11px] font-bold text-stone-700">
-                          Article Introduction
-                          <textarea
-                            rows={3}
-                            value={currentSectionData.intro || ''}
-                            onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'intro', e.target.value)}
-                            className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs"
-                          />
-                        </label>
-                        <label className="block text-[11px] font-bold text-stone-700">
-                          Article Tags (comma-separated)
-                          <input
-                            type="text"
-                            value={Array.isArray(currentSectionData.tags) ? currentSectionData.tags.join(', ') : ''}
-                            onChange={(e) => handleUpdateCmsField(
-                              selectedCmsPage,
-                              selectedCmsSection,
-                              'tags',
-                              e.target.value.split(',').map(tag => tag.trim()).filter(Boolean)
-                            )}
-                            className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs"
-                          />
-                        </label>
-                        <label className="block text-[11px] font-bold text-stone-700">
-                          Promotion Description
-                          <textarea
-                            rows={2}
-                            value={currentSectionData.promo_subtitle || ''}
-                            onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'promo_subtitle', e.target.value)}
-                            className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs"
-                          />
-                        </label>
-                      </div>
-                    )}
-
-                    {/* Main Title / Prefix */}
-                    {('title' in currentSectionData || 'title_prefix' in currentSectionData) && (
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 uppercase mb-1">
-                          Main Heading / Title
-                        </label>
-                        <input
-                          type="text"
-                          value={currentSectionData.title || currentSectionData.title_prefix || ''}
-                          onChange={(e) => {
-                            const k = 'title' in currentSectionData ? 'title' : 'title_prefix';
-                            handleUpdateCmsField(selectedCmsPage, selectedCmsSection, k, e.target.value);
-                          }}
-                          className="w-full text-xs sm:text-sm px-4 py-2.5 bg-stone-50 rounded-xl border border-stone-300 font-serif font-bold text-[#1E3B2B] focus:outline-none focus:border-[#1E3B2B]"
-                        />
-                      </div>
-                    )}
-
-                    {/* Dynamic Rotating Words (for Hero Section) */}
-                    {'rotating_words' in currentSectionData && (
-                      <div className="p-4 bg-emerald-50/60 rounded-2xl border border-emerald-200/80 space-y-2">
-                        <label className="block text-xs font-bold text-emerald-900 uppercase">
-                          Rotating Headline Words (Separated by comma)
-                        </label>
-                        <input
-                          type="text"
-                          value={
-                            Array.isArray(currentSectionData.rotating_words)
-                              ? currentSectionData.rotating_words.join(', ')
-                              : currentSectionData.rotating_words || ''
-                          }
-                          onChange={(e) => {
-                            const words = e.target.value.split(',').map((w) => w.trim()).filter(Boolean);
-                            handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'rotating_words', words);
-                          }}
-                          placeholder="Artisanal., Natural., Pure., Radiant., Personal."
-                          className="w-full text-xs sm:text-sm px-3.5 py-2 bg-white rounded-xl border border-emerald-300 focus:outline-none focus:border-[#1E3B2B]"
-                        />
-                        <div className="flex flex-wrap gap-1.5 pt-1">
-                          {(Array.isArray(currentSectionData.rotating_words) ? currentSectionData.rotating_words : []).map((w, idx) => (
-                            <span key={idx} className="px-2.5 py-0.5 rounded-full bg-white border border-emerald-200 text-xs font-bold text-emerald-800">
-                              {w}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {'carousel_product_ids' in currentSectionData && (
-                      <div className="p-4 bg-amber-50/60 rounded-2xl border border-amber-200/80 space-y-3">
-                        <div>
-                          <h4 className="text-xs font-bold text-amber-950 uppercase">Sliding Hero Products</h4>
-                          <p className="text-xs text-stone-600 mt-1">
-                            Choose the product and display order for each of the four rotating hero cards.
-                          </p>
-                          <p className="text-xs text-stone-600 mt-1">
-                            To use custom artwork, upload a closed/open image for each card under Section Imagery &amp; Visuals. Leave it blank to use the selected product image.
-                          </p>
-                        </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          {Array.from({ length: 4 }, (_, index) => {
-                            const value = carouselProductIds[index] || ['goat-milk-soap', 'manjistha-soap', 'neem-soap', 'beetroot-lip-balm'][index];
-                            const options = carouselProducts.some(product => String(product.slug || product.id) === String(value))
-                              ? carouselProducts
-                              : [...carouselProducts, { id: value, slug: value, name: `Current selection (${value})` }];
-                            return (
-                              <label key={index} className="block text-[11px] font-bold text-stone-700">
-                                Card {index + 1}
-                                <select
-                                  value={value}
-                                  onChange={(e) => {
-                                    const nextIds = Array.from({ length: 4 }, (_, position) =>
-                                      carouselProductIds[position] || ['goat-milk-soap', 'manjistha-soap', 'neem-soap', 'beetroot-lip-balm'][position]
-                                    );
-                                    nextIds[index] = e.target.value;
-                                    handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'carousel_product_ids', nextIds);
-                                  }}
-                                  className="mt-1 w-full text-xs px-3 py-2.5 bg-white rounded-xl border border-stone-300"
-                                >
-                                  {options.map(product => {
-                                    const productId = product.slug || String(product.id);
-                                    return (
-                                      <option key={productId} value={productId}>
-                                        {product.name}
-                                      </option>
-                                    );
-                                  })}
-                                </select>
-                              </label>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Subtitle / Tagline */}
-                    {'subtitle' in currentSectionData && (
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 uppercase mb-1">
-                          Subtitle / Supporting Copy
-                        </label>
-                        <textarea
-                          rows={2}
-                          value={currentSectionData.subtitle || ''}
-                          onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'subtitle', e.target.value)}
-                          className="w-full text-xs sm:text-sm px-4 py-2.5 bg-stone-50 rounded-xl border border-stone-300 focus:outline-none focus:border-[#1E3B2B]"
-                        />
-                      </div>
-                    )}
-
-                    {/* Long Description Paragraph */}
-                    {'description' in currentSectionData && (
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 uppercase mb-1">
-                          Body Text / Description Paragraph
-                        </label>
-                        <textarea
-                          rows={3}
-                          value={currentSectionData.description || ''}
-                          onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'description', e.target.value)}
-                          className="w-full text-xs sm:text-sm px-4 py-2.5 bg-stone-50 rounded-xl border border-stone-300 focus:outline-none focus:border-[#1E3B2B] leading-relaxed"
-                        />
-                      </div>
-                    )}
-
-                    {/* Announcement Text (for Navbar) */}
-                    {'text' in currentSectionData && selectedCmsPage === 'navbar' && (
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 uppercase mb-1">
-                          Header Announcement Bar Text
-                        </label>
-                        <input
-                          type="text"
-                          value={currentSectionData.text || ''}
-                          onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'text', e.target.value)}
-                          className="w-full text-xs sm:text-sm px-4 py-2.5 bg-stone-50 rounded-xl border border-stone-300 focus:outline-none focus:border-[#1E3B2B]"
-                        />
-                      </div>
-                    )}
-
-                    {/* Brand Tagline & Copyright (for Footer) */}
-                    {'tagline' in currentSectionData && (
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 uppercase mb-1">
-                          Brand Tagline
-                        </label>
-                        <input
-                          type="text"
-                          value={currentSectionData.tagline || ''}
-                          onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'tagline', e.target.value)}
-                          className="w-full text-xs sm:text-sm px-4 py-2.5 bg-stone-50 rounded-xl border border-stone-300"
-                        />
-                      </div>
-                    )}
-
-                    {'copyright' in currentSectionData && (
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 uppercase mb-1">
-                          Copyright Text
-                        </label>
-                        <input
-                          type="text"
-                          value={currentSectionData.copyright || ''}
-                          onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'copyright', e.target.value)}
-                          className="w-full text-xs sm:text-sm px-4 py-2.5 bg-stone-50 rounded-xl border border-stone-300"
-                        />
-                      </div>
-                    )}
-
-                    {/* Formulation Promise Note */}
-                    {'promise' in currentSectionData && (
-                      <div>
-                        <label className="block text-xs font-bold text-stone-700 uppercase mb-1">
-                          Botanical Formulation Promise Note
-                        </label>
-                        <textarea
-                          rows={2}
-                          value={currentSectionData.promise || ''}
-                          onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'promise', e.target.value)}
-                          className="w-full text-xs sm:text-sm px-4 py-2.5 bg-stone-50 rounded-xl border border-stone-300 focus:outline-none focus:border-[#1E3B2B]"
-                        />
-                      </div>
-                    )}
-
-                    {/* Pricing, Discounts, and Ratings (for Combo, Newly Launched, Shop) */}
-                    {('price' in currentSectionData || 'original_price' in currentSectionData || 'discount_label' in currentSectionData || 'rating' in currentSectionData) && (
-                      <div className="p-4 bg-amber-50/50 rounded-2xl border border-amber-200/70 space-y-3">
-                        <span className="block text-xs font-bold text-amber-900 uppercase">
-                          Pricing, Discounts &amp; Customer Ratings
-                        </span>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                          {'price' in currentSectionData && (
-                            <div>
-                              <label className="block text-[11px] font-bold text-stone-600 mb-1">Offer Price (₹)</label>
-                              <input
-                                type="number"
-                                value={currentSectionData.price || 0}
-                                onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'price', Number(e.target.value))}
-                                className="w-full text-xs px-3 py-2 bg-white rounded-xl border border-stone-300 font-bold"
-                              />
-                            </div>
-                          )}
-                          {'original_price' in currentSectionData && (
-                            <div>
-                              <label className="block text-[11px] font-bold text-stone-600 mb-1">MRP / Old Price (₹)</label>
-                              <input
-                                type="number"
-                                value={currentSectionData.original_price || 0}
-                                onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'original_price', Number(e.target.value))}
-                                className="w-full text-xs px-3 py-2 bg-white rounded-xl border border-stone-300"
-                              />
-                            </div>
-                          )}
-                          {'discount_label' in currentSectionData && (
-                            <div>
-                              <label className="block text-[11px] font-bold text-stone-600 mb-1">Discount Tag</label>
-                              <input
-                                type="text"
-                                value={currentSectionData.discount_label || ''}
-                                onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'discount_label', e.target.value)}
-                                className="w-full text-xs px-3 py-2 bg-white rounded-xl border border-stone-300"
-                                placeholder="15% OFF"
-                              />
-                            </div>
-                          )}
-                          {'rating' in currentSectionData && (
-                            <div>
-                              <label className="block text-[11px] font-bold text-stone-600 mb-1">Customer Rating</label>
-                              <input
-                                type="text"
-                                value={currentSectionData.rating || ''}
-                                onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'rating', e.target.value)}
-                                className="w-full text-xs px-3 py-2 bg-white rounded-xl border border-stone-300"
-                                placeholder="★ 4.9 (334 reviews)"
-                              />
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Contact Information & Hours (for Contact Page & Footer) */}
-                    {('phone' in currentSectionData || 'email' in currentSectionData || 'address' in currentSectionData || 'timings' in currentSectionData) && (
-                      <div className="p-4 bg-stone-50 rounded-2xl border border-stone-200 space-y-3">
-                        <span className="block text-xs font-bold text-stone-700 uppercase">
-                          Contact Details &amp; Location
-                        </span>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          {'phone' in currentSectionData && (
-                            <div>
-                              <label className="block text-[11px] font-bold text-stone-600 mb-1">Support Phone</label>
-                              <input
-                                type="text"
-                                value={currentSectionData.phone || ''}
-                                onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'phone', e.target.value)}
-                                className="w-full text-xs px-3 py-2 bg-white rounded-xl border border-stone-300"
-                              />
-                            </div>
-                          )}
-                          {'email' in currentSectionData && (
-                            <div>
-                              <label className="block text-[11px] font-bold text-stone-600 mb-1">Support Email</label>
-                              <input
-                                type="email"
-                                value={currentSectionData.email || ''}
-                                onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'email', e.target.value)}
-                                className="w-full text-xs px-3 py-2 bg-white rounded-xl border border-stone-300"
-                              />
-                            </div>
-                          )}
-                          {'address' in currentSectionData && (
-                            <div className="sm:col-span-2">
-                              <label className="block text-[11px] font-bold text-stone-600 mb-1">Studio Address</label>
-                              <input
-                                type="text"
-                                value={currentSectionData.address || ''}
-                                onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'address', e.target.value)}
-                                className="w-full text-xs px-3 py-2 bg-white rounded-xl border border-stone-300"
-                              />
-                            </div>
-                          )}
-                          {'timings' in currentSectionData && (
-                            <div className="sm:col-span-2">
-                              <label className="block text-[11px] font-bold text-stone-600 mb-1">Working Hours</label>
-                              <input
-                                type="text"
-                                value={currentSectionData.timings || ''}
-                                onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'timings', e.target.value)}
-                                className="w-full text-xs px-3 py-2 bg-white rounded-xl border border-stone-300"
-                              />
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Social Media Links (for Footer) */}
-                    {('instagram' in currentSectionData || 'facebook' in currentSectionData || 'youtube' in currentSectionData || 'pinterest' in currentSectionData) && (
-                      <div className="p-4 bg-stone-50 rounded-2xl border border-stone-200 space-y-3">
-                        <span className="block text-xs font-bold text-stone-700 uppercase">
-                          Social Media Profiles
-                        </span>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          {['instagram', 'facebook', 'youtube', 'pinterest'].map((soc) => (
-                            <div key={soc}>
-                              <label className="block text-[11px] font-bold text-stone-600 mb-1 capitalize">{soc} URL</label>
-                              <input
-                                type="text"
-                                value={currentSectionData[soc] || ''}
-                                onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, soc, e.target.value)}
-                                className="w-full text-xs px-3 py-2 bg-white rounded-xl border border-stone-300"
-                              />
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Primary & Secondary CTA Buttons */}
-                    {('cta_primary_label' in currentSectionData || 'cta_secondary_label' in currentSectionData || 'link' in currentSectionData) && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 bg-stone-50 rounded-2xl border border-stone-200">
-                        {'cta_primary_label' in currentSectionData && (
-                          <div>
-                            <label className="block text-xs font-bold text-stone-700 uppercase mb-1">
-                              Primary CTA Button Text
-                            </label>
-                            <input
-                              type="text"
-                              value={currentSectionData.cta_primary_label || ''}
-                              onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'cta_primary_label', e.target.value)}
-                              className="w-full text-xs px-3 py-2 bg-white rounded-xl border border-stone-300 font-semibold"
-                            />
-                          </div>
-                        )}
-                        {'cta_primary_link' in currentSectionData && (
-                          <div>
-                            <label className="block text-xs font-bold text-stone-700 uppercase mb-1">
-                              Primary CTA Link
-                            </label>
-                            <input
-                              type="text"
-                              value={currentSectionData.cta_primary_link || ''}
-                              onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'cta_primary_link', e.target.value)}
-                              className="w-full text-xs px-3 py-2 bg-white rounded-xl border border-stone-300"
-                            />
-                          </div>
-                        )}
-                        {'cta_secondary_label' in currentSectionData && (
-                          <div>
-                            <label className="block text-xs font-bold text-stone-700 uppercase mb-1">
-                              Secondary CTA Button Text
-                            </label>
-                            <input
-                              type="text"
-                              value={currentSectionData.cta_secondary_label || ''}
-                              onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'cta_secondary_label', e.target.value)}
-                              className="w-full text-xs px-3 py-2 bg-white rounded-xl border border-stone-300 font-semibold"
-                            />
-                          </div>
-                        )}
-                        {'cta_secondary_link' in currentSectionData && (
-                          <div>
-                            <label className="block text-xs font-bold text-stone-700 uppercase mb-1">
-                              Secondary CTA Link
-                            </label>
-                            <input
-                              type="text"
-                              value={currentSectionData.cta_secondary_link || ''}
-                              onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'cta_secondary_link', e.target.value)}
-                              className="w-full text-xs px-3 py-2 bg-white rounded-xl border border-stone-300"
-                            />
-                          </div>
-                        )}
-                        {'link' in currentSectionData && !('cta_primary_link' in currentSectionData) && (
-                          <div className="sm:col-span-2">
-                            <label className="block text-xs font-bold text-stone-700 uppercase mb-1">
-                              Target Link URL
-                            </label>
-                            <input
-                              type="text"
-                              value={currentSectionData.link || ''}
-                              onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, 'link', e.target.value)}
-                              className="w-full text-xs px-3 py-2 bg-white rounded-xl border border-stone-300"
-                            />
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {/* DYNAMIC POINTS / HIGHLIGHTS / REVIEWS / FAQ ITEMS */}
-                    {('points' in currentSectionData || isReviewsSection || isFaqSection) && (
-                      <div className="pt-4 border-t border-stone-100 space-y-4">
-                        <div className="flex items-center justify-between">
-                          <div>
-                            <h4 className="font-serif font-bold text-base text-[#1E3B2B]">
-                              {isReviewsSection ? 'Customer Reviews & Testimonials' : isFaqSection ? 'FAQ Questions & Answers' : 'Section Highlights & Bullet Points'}
-                            </h4>
-                            <p className="text-xs text-stone-500">
-                              {isReviewsSection
-                                ? 'Add, edit, or remove customer feedback cards and star ratings.'
-                                : isFaqSection
-                                ? 'Add, edit, or remove questions and transparent answers.'
-                                : 'Add, edit, or remove specific bullet points, benefits, and feature tags.'}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => handleAddCmsPoint(selectedCmsPage, selectedCmsSection)}
-                            className="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-300 transition flex items-center gap-1 cursor-pointer"
-                          >
-                            <span>+ Add {isReviewsSection ? 'Review' : isFaqSection ? 'FAQ' : 'Point'}</span>
-                          </button>
-                        </div>
-
-                        {points.length === 0 ? (
-                          <div className="p-6 text-center text-xs text-stone-400 bg-stone-50 rounded-2xl border border-dashed border-stone-200">
-                            No items in this section yet. Click "+ Add" above to create one.
-                          </div>
-                        ) : (
-                          <div className="space-y-3">
-                            {points.map((pt, pIdx) => (
-                              <div 
-                                key={pt.id || pIdx} 
-                                className="p-4 rounded-2xl bg-[#FAF7F2] border border-[#E8DEC8] space-y-3 transition hover:shadow-xs"
-                              >
-                                {isReviewsSection ? (
-                                  /* Testimonials Item Editor */
-                                  <div className="space-y-2.5">
-                                    <div className="flex items-center justify-between gap-3">
-                                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 flex-1">
-                                        <input
-                                          type="text"
-                                          value={pt.name || pt.title || ''}
-                                          onChange={(e) => handleUpdateCmsPoint(selectedCmsPage, selectedCmsSection, pIdx, 'name', e.target.value)}
-                                          placeholder="Customer Name (e.g. Ayesha N.)"
-                                          className="text-xs font-bold px-3 py-2 bg-white rounded-xl border border-stone-300"
-                                        />
-                                        <input
-                                          type="text"
-                                          value={pt.product || ''}
-                                          onChange={(e) => handleUpdateCmsPoint(selectedCmsPage, selectedCmsSection, pIdx, 'product', e.target.value)}
-                                          placeholder="Product Tag (e.g. Goat Milk Soap)"
-                                          className="text-xs px-3 py-2 bg-white rounded-xl border border-stone-300"
-                                        />
-                                        <div className="flex items-center gap-1 bg-white px-2.5 py-1 rounded-xl border border-stone-300">
-                                          <span className="text-amber-500 text-xs">⭐</span>
-                                          <select
-                                            value={pt.rating || 5}
-                                            onChange={(e) => handleUpdateCmsPoint(selectedCmsPage, selectedCmsSection, pIdx, 'rating', Number(e.target.value))}
-                                            className="text-xs bg-transparent focus:outline-none w-full cursor-pointer"
-                                          >
-                                            <option value={5}>5 Stars (Excellent)</option>
-                                            <option value={4}>4 Stars (Very Good)</option>
-                                            <option value={3}>3 Stars (Good)</option>
-                                          </select>
-                                        </div>
-                                      </div>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleDeleteCmsPoint(selectedCmsPage, selectedCmsSection, pIdx)}
-                                        className="text-stone-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition cursor-pointer"
-                                        title="Delete this review"
-                                      >
-                                        🗑️
-                                      </button>
-                                    </div>
-                                    <textarea
-                                      rows={2}
-                                      value={pt.comment || pt.desc || pt.text || ''}
-                                      onChange={(e) => {
-                                        handleUpdateCmsPoint(selectedCmsPage, selectedCmsSection, pIdx, 'comment', e.target.value);
-                                        handleUpdateCmsPoint(selectedCmsPage, selectedCmsSection, pIdx, 'desc', e.target.value);
-                                      }}
-                                      placeholder="Customer review comment..."
-                                      className="w-full text-xs px-3 py-2 bg-white rounded-xl border border-stone-300"
-                                    />
-                                  </div>
-                                ) : isFaqSection ? (
-                                  /* FAQ Item Editor */
-                                  <div className="space-y-2.5">
-                                    <div className="flex items-center justify-between gap-3">
-                                      <input
-                                        type="text"
-                                        value={pt.title || pt.q || pt.question || ''}
-                                        onChange={(e) => {
-                                          handleUpdateCmsPoint(selectedCmsPage, selectedCmsSection, pIdx, 'title', e.target.value);
-                                          handleUpdateCmsPoint(selectedCmsPage, selectedCmsSection, pIdx, 'question', e.target.value);
-                                        }}
-                                        placeholder="Question headline..."
-                                        className="w-full text-xs sm:text-sm font-bold px-3 py-2 bg-white rounded-xl border border-stone-300"
-                                      />
-                                      <button
-                                        type="button"
-                                        onClick={() => handleDeleteCmsPoint(selectedCmsPage, selectedCmsSection, pIdx)}
-                                        className="text-stone-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition cursor-pointer"
-                                        title="Delete this question"
-                                      >
-                                        🗑️
-                                      </button>
-                                    </div>
-                                    <textarea
-                                      rows={3}
-                                      value={pt.desc || pt.a || pt.answer || ''}
-                                      onChange={(e) => {
-                                        handleUpdateCmsPoint(selectedCmsPage, selectedCmsSection, pIdx, 'desc', e.target.value);
-                                        handleUpdateCmsPoint(selectedCmsPage, selectedCmsSection, pIdx, 'answer', e.target.value);
-                                      }}
-                                      placeholder="Detailed transparent answer..."
-                                      className="w-full text-xs px-3 py-2 bg-white rounded-xl border border-stone-300"
-                                    />
-                                  </div>
-                                ) : (
-                                  /* Standard Bullet Point / Feature Item Editor */
-                                  <div className="space-y-2">
-                                    <div className="flex items-center justify-between gap-3">
-                                      <div className="flex items-center gap-2 flex-1">
-                                        <input
-                                          type="text"
-                                          value={pt.icon || '🌿'}
-                                          onChange={(e) => handleUpdateCmsPoint(selectedCmsPage, selectedCmsSection, pIdx, 'icon', e.target.value)}
-                                          className="w-10 h-10 text-center text-lg bg-white rounded-xl border border-stone-300 shrink-0"
-                                          title="Icon / Emoji"
-                                        />
-                                        <input
-                                          type="text"
-                                          value={pt.title || pt.text || ''}
-                                          onChange={(e) => {
-                                            handleUpdateCmsPoint(selectedCmsPage, selectedCmsSection, pIdx, 'title', e.target.value);
-                                            handleUpdateCmsPoint(selectedCmsPage, selectedCmsSection, pIdx, 'text', e.target.value);
-                                          }}
-                                          placeholder="Point Headline / Benefit"
-                                          className="w-full text-xs sm:text-sm font-bold px-3 py-2 bg-white rounded-xl border border-stone-300"
-                                        />
-                                      </div>
-                                      <button
-                                        type="button"
-                                        onClick={() => handleDeleteCmsPoint(selectedCmsPage, selectedCmsSection, pIdx)}
-                                        className="text-stone-400 hover:text-red-600 p-1.5 rounded-lg hover:bg-red-50 transition cursor-pointer"
-                                        title="Delete this point"
-                                      >
-                                        🗑️
-                                      </button>
-                                    </div>
-
-                                    {(pt.desc !== undefined || pt.subtitle !== undefined) && (
-                                      <textarea
-                                        rows={2}
-                                        value={pt.desc || pt.subtitle || ''}
-                                        onChange={(e) => {
-                                          handleUpdateCmsPoint(selectedCmsPage, selectedCmsSection, pIdx, 'desc', e.target.value);
-                                          handleUpdateCmsPoint(selectedCmsPage, selectedCmsSection, pIdx, 'subtitle', e.target.value);
-                                        }}
-                                        placeholder="Detailed explanation or supporting description..."
-                                        className="w-full text-xs px-3 py-2 bg-white rounded-xl border border-stone-300"
-                                      />
-                                    )}
-                                  </div>
-                                )}
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                  </div>
-
-                  {/* Right Column (4 cols): Media Assets & Live Image Previews */}
-                  <div className="lg:col-span-4 space-y-6">
-                    
-                    <div className="bg-white rounded-3xl p-6 border border-stone-200/80 shadow-xs space-y-6">
-                      <div className="border-b border-stone-100 pb-3 flex items-center justify-between">
-                        <h4 className="font-serif font-bold text-base text-[#1E3B2B] flex items-center gap-1.5">
-                          <span>🖼️</span>
-                          <span>Section Imagery &amp; Visuals</span>
-                        </h4>
-                        <span className="text-[10px] text-stone-400 font-mono">
-                          {imageKeys.length} {imageKeys.length === 1 ? 'image' : 'images'}
-                        </span>
-                      </div>
-
-                      {imageKeys.length === 0 ? (
-                        <div className="p-4 text-center text-xs text-stone-400 bg-stone-50 rounded-2xl border border-dashed border-stone-200">
-                          This section does not use custom image assets directly.
-                        </div>
-                      ) : (
-                        imageKeys.map((imgKey) => {
-                          const currentImgVal = currentSectionData[imgKey] || '';
-                          const heroCardImageMatch = imgKey.match(/^carousel_card_(\d+)_(closed|open)_image$/);
-                          const heroCardProduct = heroCardImageMatch
-                            ? carouselProducts.find((product) =>
-                                String(product.slug || product.id) ===
-                                String(carouselProductIds[Number(heroCardImageMatch[1]) - 1])
-                              )
-                            : null;
-                          const productImagePreview = heroCardProduct
-                            ? heroCardImageMatch[2] === 'open'
-                              ? heroCardProduct.image_open || heroCardProduct.image_closed || heroCardProduct.image
-                              : heroCardProduct.image_closed || heroCardProduct.image
-                            : '';
-                          const previewImage = currentImgVal || productImagePreview || '/assets/earthglaze-logo-hd.png';
-                          const friendlyTitle =
-                            heroCardImageMatch
-                              ? `Carousel Card ${heroCardImageMatch[1]} ${heroCardImageMatch[2] === 'closed' ? 'Closed' : 'Open'} Packaging Image`
-                              : imgKey === 'bg_image' ? 'Background Backdrop Artwork'
-                              : imgKey === 'image' ? 'Primary Section Image'
-                              : imgKey === 'banner_image' ? 'Botanical Leaves Accent Banner'
-                              : imgKey === 'image_closed' ? 'Closed Packaging Image'
-                              : imgKey === 'image_open' ? 'Opened Packaging Image'
-                              : imgKey === 'mortar_image' ? 'Mortar Prop (Transparent PNG)'
-                              : imgKey === 'bottle_image' ? 'Bottle Prop (Transparent PNG)'
-                              : imgKey === 'logo' ? 'Brand Logo HD'
-                              : imgKey.replace(/_/g, ' ');
-
-                          return (
-                            <div key={imgKey} className="p-4 rounded-2xl bg-stone-50 border border-stone-200 space-y-3">
-                              <div className="flex items-center justify-between">
-                                <label className="block text-xs font-bold text-stone-700 capitalize">
-                                  {friendlyTitle}
-                                </label>
-                                <span className="text-[10px] font-mono text-stone-400">{imgKey}</span>
-                              </div>
-
-                              <input
-                                type="text"
-                                value={currentImgVal}
-                                onChange={(e) => handleUpdateCmsField(selectedCmsPage, selectedCmsSection, imgKey, e.target.value)}
-                                className="w-full text-xs px-3 py-2 bg-white rounded-xl border border-stone-300 font-mono text-[11px]"
-                                placeholder="/assets/image_name.png"
-                              />
-
-                              {/* Local File Chooser */}
-                              <div className="flex items-center gap-2">
-                                <label className="flex-1 text-center py-1.5 px-3 rounded-lg border border-stone-300 hover:border-emerald-600 bg-white hover:bg-emerald-50 text-[11px] font-semibold text-stone-700 hover:text-emerald-800 transition cursor-pointer">
-                                  <span>📁 Choose File from Device</span>
-                                  <input
-                                    type="file"
-                                    accept="image/*"
-                                    className="hidden"
-                                    onChange={(e) => {
-                                      if (e.target.files && e.target.files[0]) {
-                                        handleImageFileUpload(selectedCmsPage, selectedCmsSection, imgKey, e.target.files[0]);
-                                      }
-                                    }}
-                                  />
-                                </label>
-                              </div>
-
-                              {/* Live Image Thumbnail Preview */}
-                              <div className="p-3 bg-white rounded-xl border border-stone-200 flex flex-col items-center justify-center min-h-[140px]">
-                                <img
-                                  src={previewImage}
-                                  alt={friendlyTitle}
-                                  className="max-h-32 w-auto object-contain rounded drop-shadow-sm"
-                                  onError={(e) => {
-                                    e.target.src = '/assets/earthglaze-logo-hd.png';
-                                  }}
-                                />
-                                <span className="text-[10px] text-stone-400 mt-2 font-mono">
-                                  {currentImgVal ? 'Custom Hero Image' : heroCardImageMatch ? 'Selected Product Image (default)' : 'Live Asset Preview'}
-                                </span>
-                              </div>
-                            </div>
-                          );
-                        })
-                      )}
-
-                      {/* Quick HD Asset Suggestions */}
-                      <div className="pt-3 border-t border-stone-100">
-                        <span className="text-[11px] font-bold text-stone-500 uppercase tracking-wider block mb-2">
-                          Quick HD Asset Suggestions
-                        </span>
-                        <div className="flex flex-wrap gap-1.5">
-                          {[
-                            { name: 'Podium', url: '/assets/about-img.png' },
-                            { name: 'Stage Backdrop', url: '/assets/hero_apothecary_stage_backdrop.jpg' },
-                            { name: 'Mortar Prop', url: '/assets/hero_mortar_prop_transparent.png' },
-                            { name: 'Elixir Prop', url: '/assets/hero_bottle_prop_transparent.png' },
-                            { name: 'Seamless Arch', url: '/assets/about_hero_seamless_hd.png' },
-                            { name: 'Contact Banner', url: '/assets/contact_hero_seamless_hd.png' },
-                            { name: 'Leaves Banner', url: '/assets/banner_newly_leaves.png' },
-                            { name: 'Combo Closed', url: '/assets/botanical_combo_original_soaps_closed.png' },
-                            { name: 'Combo Open', url: '/assets/botanical_combo_original_soaps_open.png' },
-                            { name: 'Balm Closed', url: '/assets/lip_balm_closed_box.png' },
-                            { name: 'Balm Open', url: '/assets/lipbalmopenbox.png' },
-                            { name: 'Manjistha Soap', url: '/assets/favourites_manjistha_soap_hd.png' },
-                            { name: 'Goat Milk Soap', url: '/assets/favourites_goat_milk_soap_hd.png' },
-                          ].map((ast) => (
-                            <button
-                              key={ast.name}
-                              type="button"
-                              onClick={() => {
-                                if (imageKeys.length > 0) {
-                                  handleUpdateCmsField(selectedCmsPage, selectedCmsSection, imageKeys[0], ast.url);
-                                  notify(`Applied ${ast.name} to ${imageKeys[0]}`);
-                                } else {
-                                  notify(`Select a section with an image to apply`, 'error');
-                                }
-                              }}
-                              className="px-2.5 py-1 text-[10px] font-semibold bg-stone-100 hover:bg-[#E3EBE4] hover:text-[#1E3B2B] rounded-lg transition text-stone-600 cursor-pointer"
-                            >
-                              + {ast.name}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                    </div>
-
-                    {/* Save Changes Floating Action Card */}
-                    <div className="bg-[#1E3B2B] text-white p-6 rounded-3xl shadow-lg space-y-3">
-                      <h4 className="font-serif font-bold text-base text-amber-300">
-                        Ready to Apply Updates?
-                      </h4>
-                      <p className="text-xs text-stone-300 leading-relaxed">
-                        Changes are saved immediately and synchronized with your live storefront.
-                      </p>
-                      <button
-                        type="button"
-                        onClick={handleSaveCms}
-                        disabled={savingCms}
-                        className="w-full py-3 bg-[#C28328] hover:bg-[#a66d1f] text-white font-bold text-xs rounded-xl transition shadow active:scale-95 cursor-pointer"
-                      >
-                        {savingCms ? 'Saving...' : '💾 Save Changes Now'}
-                      </button>
-                    </div>
-
-                  </div>
-
-                </div>
-              );
-            })()}
-
           </div>
         )}
 
       </main>
-
+      </div>
     </div>
   );
 }

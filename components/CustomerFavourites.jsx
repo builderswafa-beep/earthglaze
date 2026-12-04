@@ -4,101 +4,55 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { useCart } from '../context/CartContext';
 import { useSiteContent } from '../hooks/useSiteContent';
+import api from '../lib/api';
 import styles from './CustomerFavourites.module.css';
 
-const FAVOURITES_PRODUCTS = [
-  {
-    id: 1,
-    slug: 'manjistha-soap',
-    name: 'Manjistha Soap',
-    badge: {
-      text: 'Bestseller',
-      icon: '👑',
-      style: 'bg-[#FEF6E4] border-[#F0D9A3] text-[#8E5906]',
-    },
-    weight: '100 g',
-    filterTag: 'glow',
-    closedImage: '/assets/manjistha_closed_box.png',
-    openImage: '/assets/manjistha_open_box.png',
-    benefit: 'Purifies skin & gives a natural radiant glow.',
-    keyIngredients: ['Manjistha Root', 'Red Sandalwood'],
-    ingredientsFull:
-      'Wild Manjistha (Rubia Cordifolia) Root Extract, Pure Cold-Pressed Coconut Oil, Mahua Oil, Red Sandalwood Extract, Castor Oil, Botanical Lye.',
-    benefitsDetail:
-      'Fades hyperpigmentation, purifies acne-prone skin, imparts an authentic herbal glow, and maintains dermal pH balance.',
-    howToUse:
-      'Work into a rich creamy lather with warm water. Gently massage over damp face and body in circular motions, rinse, and pat dry.',
-    rating: 4.9,
-    reviews: 428,
-    price: 349,
-    originalPrice: 399,
-    category: 'Soaps',
-    highlightBorder: false,
-  },
-  {
-    id: 2,
-    slug: 'goat-milk-soap',
-    name: 'Goat Milk Soap',
-    badge: {
-      text: 'Top Rated',
-      icon: '★',
-      style: 'bg-[#FEF6E4] border-[#F0D9A3] text-[#8E5906]',
-    },
-    weight: '100 g',
-    filterTag: 'hydration',
-    closedImage: '/assets/goatmilksoap_close_box.png',
-    openImage: '/assets/goatmilksoap_open_box.png',
-    benefit: 'Nourishes & deeply moisturizes sensitive skin.',
-    keyIngredients: ['Fresh Goat Milk', 'Organic Shea'],
-    ingredientsFull:
-      'Fresh Farm Goat Milk, Pure Cold-Pressed Coconut Oil, Raw Organic Shea Butter, Sweet Almond Oil, Extra Virgin Olive Oil, Botanical Lye.',
-    benefitsDetail:
-      'Soothes dry and irritated skin, micro-exfoliates dead epidermal layers gently with natural lactic acid, and provides lasting hydration.',
-    howToUse:
-      'Lather between wet palms into a creamy milky foam. Leave on skin for 30 seconds for deep nutrient absorption, then rinse cool.',
-    rating: 4.8,
-    reviews: 512,
-    price: 349,
-    originalPrice: 399,
-    category: 'Soaps',
-    highlightBorder: true,
-  },
-  {
-    id: 3,
-    slug: 'beetroot-lip-balm',
-    name: 'Beet Root Lip Balm',
-    badge: {
-      text: 'Highly Loved',
-      icon: '♡',
-      style: 'bg-[#FFF0F4] border-[#F7C7D6] text-[#A8244A]',
-    },
-    weight: '10 g',
-    filterTag: 'lipcare',
-    closedImage: '/assets/lip_balm_closed_box.png',
-    openImage: '/assets/lipbalmopenbox.png',
-    benefit: 'Keeps lips soft, smooth & naturally tinted.',
-    keyIngredients: ['Beetroot Extract', 'Honey Beeswax'],
-    ingredientsFull:
-      'Pure Beetroot (Beta Vulgaris) Extract, Golden Honeycomb Beeswax, Unrefined Shea Butter, Cold-Pressed Almond Oil, Vitamin E, Pure Rose Damascena Oil.',
-    benefitsDetail:
-      'Heals dry and cracked lips, locks in moisture for 12 hours, and lends a soft natural rosy tint with daily use.',
-    howToUse:
-      'Smooth a small amount across dry lips as needed during the day, or apply a generous layer before sleep as a lip mask.',
-    rating: 4.9,
-    reviews: 396,
-    price: 249,
-    originalPrice: 299,
-    category: 'Lip Care',
-    highlightBorder: false,
-  },
-];
+function mapDbProductToFav(p, imageOverrides = {}, idx = 0) {
+  const slug = p.slug || String(p.id);
+  const override = imageOverrides?.[slug] || {};
+  const closedImage = override.closed || p.image_closed || p.image_photo || p.image || '/assets/shop_card_manjistha_hd.png';
+  const openImage = override.open || p.image_open || closedImage;
+  const price = Number(p.sale_price ?? p.price ?? 0);
+  const originalPrice = Number(p.original_price ?? price);
+  const stockQty = Number(p.stock_qty ?? 0);
+  const isLip = (p.category || '').toLowerCase().includes('lip');
 
-const FILTER_OPTIONS = [
-  { id: 'all', label: 'All Favourites', count: 3 },
-  { id: 'glow', label: 'Glow & Detox', count: 1 },
-  { id: 'hydration', label: 'Sensitive & Dry', count: 1 },
-  { id: 'lipcare', label: 'Lip Care', count: 1 },
-];
+  const badge =
+    idx === 0
+      ? { text: 'Bestseller', icon: '👑', style: 'bg-[#FEF6E4] border-[#F0D9A3] text-[#8E5906]' }
+      : isLip
+        ? { text: 'Highly Loved', icon: '♡', style: 'bg-[#FFF0F4] border-[#F7C7D6] text-[#A8244A]' }
+        : { text: 'Top Rated', icon: '★', style: 'bg-[#FEF6E4] border-[#F0D9A3] text-[#8E5906]' };
+
+  const ingList = String(p.ingredients || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .slice(0, 2);
+
+  return {
+    id: p.id,
+    slug,
+    name: p.name,
+    badge,
+    weight: p.weight || '100 g',
+    category: p.category || 'Soaps',
+    closedImage,
+    openImage,
+    benefit: p.tagline || p.description || '',
+    keyIngredients: ingList.length > 0 ? ingList : ['Pure Botanicals'],
+    ingredientsFull: p.ingredients || '',
+    benefitsDetail: p.benefits || p.description || '',
+    howToUse: p.how_to_use || '',
+    rating: Number(p.rating || 4.8),
+    reviews: Number(p.review_count || 0),
+    price,
+    originalPrice,
+    stockQty,
+    inStock: stockQty > 0,
+    highlightBorder: idx === 1,
+  };
+}
 
 function StarRow({ rating, reviews }) {
   return (
@@ -307,18 +261,84 @@ export default function CustomerFavourites() {
   const [savedIds, setSavedIds] = useState({});
   const [peekedIds, setPeekedIds] = useState({});
   const [quickViewProduct, setQuickViewProduct] = useState(null);
+  const [dbProducts, setDbProducts] = useState([]);
+  const [loadingProducts, setLoadingProducts] = useState(true);
 
   const { addToCart } = useCart();
   const { getSection } = useSiteContent();
   const favData = getSection('home', 'favourites');
 
+  useEffect(() => {
+    let active = true;
+    api.products
+      .getAll()
+      .then((res) => {
+        if (active && res?.success && Array.isArray(res.products)) {
+          setDbProducts(res.products);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoadingProducts(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const featuredProducts = useMemo(() => {
+    const featuredIds = Array.isArray(favData.featured_product_ids) && favData.featured_product_ids.length > 0
+      ? favData.featured_product_ids
+      : null;
+    const disabledSet = new Set(Array.isArray(favData.disabled_product_ids) ? favData.disabled_product_ids.map(String) : []);
+    const overrides = favData.image_overrides || {};
+
+    let ordered = [];
+    if (featuredIds) {
+      for (const fid of featuredIds) {
+        if (disabledSet.has(String(fid))) continue;
+        const match = dbProducts.find((p) => String(p.slug || p.id) === String(fid) || String(p.id) === String(fid));
+        if (match) ordered.push(match);
+      }
+    }
+    if (ordered.length === 0) {
+      ordered = dbProducts.filter((p) => !disabledSet.has(String(p.slug || p.id))).slice(0, 3);
+    }
+    return ordered.map((p, idx) => mapDbProductToFav(p, overrides, idx));
+  }, [dbProducts, favData.featured_product_ids, favData.disabled_product_ids, favData.image_overrides]);
+
+  const filterOptions = useMemo(() => {
+    const configured = Array.isArray(favData.filters) && favData.filters.length > 0
+      ? favData.filters
+      : [
+          { id: 'all', label: 'All Favourites', category: 'all' },
+          ...Array.from(new Set(featuredProducts.map((p) => p.category))).map((cat) => ({
+            id: cat,
+            label: cat,
+            category: cat,
+          })),
+        ];
+
+    return configured.map((f) => {
+      const cat = f.category || f.id;
+      const count =
+        cat === 'all'
+          ? featuredProducts.length
+          : featuredProducts.filter((p) => (p.category || '').toLowerCase() === String(cat).toLowerCase()).length;
+      return { id: f.id, label: f.label, category: cat, count };
+    });
+  }, [favData.filters, featuredProducts]);
+
   const visibleProducts = useMemo(() => {
-    if (activeFilter === 'all') return FAVOURITES_PRODUCTS;
-    return FAVOURITES_PRODUCTS.filter((p) => p.filterTag === activeFilter);
-  }, [activeFilter]);
+    if (activeFilter === 'all') return featuredProducts;
+    return featuredProducts.filter(
+      (p) => (p.category || '').toLowerCase() === String(activeFilter).toLowerCase()
+    );
+  }, [activeFilter, featuredProducts]);
 
   const handleAddToCart = useCallback(
     async (product, quantity = 1) => {
+      if (!product.inStock) return;
       setAddedId(product.id);
       await addToCart(product.id, quantity, {
         productInfo: {
@@ -335,15 +355,17 @@ export default function CustomerFavourites() {
   );
 
   const handleAddCompleteCombo = useCallback(async () => {
+    if (featuredProducts.length === 0) return;
     setComboLoading(true);
     try {
-      for (const prod of FAVOURITES_PRODUCTS) {
+      for (let i = 0; i < featuredProducts.length; i++) {
+        const prod = featuredProducts[i];
         await addToCart(prod.id, 1, {
-          showToast: prod.id === 3,
+          showToast: i === featuredProducts.length - 1,
           productInfo: {
-            name: 'Complete Natural Care Set (3-Piece Combo)',
+            name: prod.name,
             image: prod.closedImage,
-            price: 799,
+            price: prod.price,
           },
         });
       }
@@ -352,7 +374,7 @@ export default function CustomerFavourites() {
     } finally {
       setComboLoading(false);
     }
-  }, [addToCart]);
+  }, [addToCart, featuredProducts]);
 
   const toggleSave = useCallback((id) => {
     setSavedIds((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -361,6 +383,15 @@ export default function CustomerFavourites() {
   const togglePeek = useCallback((id) => {
     setPeekedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   }, []);
+
+  if (favData.enabled === false) {
+    return null;
+  }
+
+  const comboBanner = favData.combo_banner || {};
+  const comboPrice = Number(comboBanner.price ?? 799);
+  const comboOriginal = Number(comboBanner.original_price ?? 898);
+  const comboSavings = Math.max(0, comboOriginal - comboPrice);
 
   return (
     <section
@@ -391,15 +422,15 @@ export default function CustomerFavourites() {
           role="tablist"
           aria-label="Filter favourites by skincare benefit"
         >
-          {FILTER_OPTIONS.map((filter) => {
-            const isSelected = activeFilter === filter.id;
+          {filterOptions.map((filter) => {
+            const isSelected = activeFilter === filter.category;
             return (
               <button
                 key={filter.id}
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
-                onClick={() => setActiveFilter(filter.id)}
+                onClick={() => setActiveFilter(filter.category)}
                 className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all duration-200 cursor-pointer border ${
                   isSelected
                     ? 'bg-[#1E3B2B] text-white border-[#1E3B2B] shadow-sm'
@@ -420,6 +451,13 @@ export default function CustomerFavourites() {
         </div>
 
         {/* Compact Seamless Product Cards Grid */}
+        {loadingProducts && visibleProducts.length === 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="h-[340px] rounded-2xl bg-white/80 border border-[#EAE2D3] animate-pulse" />
+            ))}
+          </div>
+        ) : (
         <div
           className={`grid gap-4 sm:gap-5 items-stretch mx-auto ${
             visibleProducts.length === 1
@@ -613,18 +651,24 @@ export default function CustomerFavourites() {
             );
           })}
         </div>
+        )}
 
         {/* Engaging Bottom Routine Combo Strip + View All CTA */}
+        {comboBanner.enabled !== false && (
         <div className="mt-6 sm:mt-7 flex flex-col sm:flex-row items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-[#F4EDE0] via-[#FAF6EE] to-[#F4EDE0] border border-[#E4D9C4] px-4 sm:px-5 py-3 shadow-2xs">
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-center sm:text-left">
             <span className="inline-flex items-center rounded-full bg-[#C28328] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
-              Complete Ritual
+              {comboBanner.badge || 'Complete Ritual'}
             </span>
             <p className="text-xs sm:text-[13px] font-medium text-[#1E3B2B]">
-              Get all 3 favourites in the <span className="font-bold">Natural Care Combo</span> for{' '}
-              <span className="font-bold">₹799</span>{' '}
-              <span className="text-[11px] text-stone-500 line-through">₹947</span>{' '}
-              <span className="font-semibold text-[#216E39]">(Save ₹148)</span>
+              {comboBanner.title || 'Get all favourites in the Natural Care Combo'} for{' '}
+              <span className="font-bold">₹{comboPrice}</span>{' '}
+              {comboOriginal > comboPrice && (
+                <>
+                  <span className="text-[11px] text-stone-500 line-through">₹{comboOriginal}</span>{' '}
+                  <span className="font-semibold text-[#216E39]">(Save ₹{comboSavings})</span>
+                </>
+              )}
             </p>
           </div>
 
@@ -632,7 +676,7 @@ export default function CustomerFavourites() {
             <button
               type="button"
               onClick={handleAddCompleteCombo}
-              disabled={comboLoading}
+              disabled={comboLoading || featuredProducts.length === 0}
               className={`px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer active:scale-95 shadow-xs ${
                 comboAdded
                   ? 'bg-[#1E7D3A] text-white'
@@ -642,8 +686,8 @@ export default function CustomerFavourites() {
               {comboLoading
                 ? 'Adding Combo...'
                 : comboAdded
-                  ? '✓ 3-Piece Combo Added!'
-                  : 'Add 3-Piece Combo — ₹799'}
+                  ? '✓ Combo Added!'
+                  : `${comboBanner.cta_label || 'Add Complete Set'} — ₹${comboPrice}`}
             </button>
 
             <Link
@@ -655,6 +699,7 @@ export default function CustomerFavourites() {
             </Link>
           </div>
         </div>
+        )}
       </div>
 
       {/* Quick View Modal */}

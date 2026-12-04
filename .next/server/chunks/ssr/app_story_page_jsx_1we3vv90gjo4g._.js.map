@@ -1,1 +1,0 @@
-{"version":3,"sources":["../../../../app/story/page.jsx"],"sourcesContent":["'use client';\n\nimport AboutPage from '../about/page';\n\nexport default function StoryPage() {\n  return <AboutPage />;\n}\n"],"names":["StoryPage"],"mappings":"wDAEA,EAAA,EAAA,CAAA,CAAA,wBAEe,SAASA,EACtB,MAAO,CAAA,EAAA,EAAA,GAAA,EAAC,EAAA,OAAS,CAAA,CAAA,EACnB"}

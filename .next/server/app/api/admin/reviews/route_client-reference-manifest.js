@@ -1,0 +1,1 @@
+globalThis.__RSC_MANIFEST=(globalThis.__RSC_MANIFEST||{});globalThis.__RSC_MANIFEST["/api/admin/reviews/route"]={"moduleLoading":{"prefix":"/_next/"},"ssrModuleMapping":{},"edgeSSRModuleMapping":{},"clientModules":{},"entryCSSFiles":{"D:\\antigravity earth glanze\\antigravity earth glanze\\app\\api\\admin\\reviews\\route":[]},"rscModuleMapping":{},"edgeRscModuleMapping":{}};

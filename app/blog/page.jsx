@@ -1,14 +1,34 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
+import api from '../../lib/api';
+import { useSiteContent } from '../../hooks/useSiteContent';
 
 export default function BlogPage() {
+  const { getSection } = useSiteContent();
+  const blogLanding = getSection('blog', 'landing');
   const [activeCategory, setActiveCategory] = useState('All Posts');
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedArticle, setSelectedArticle] = useState(null);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
+  const [dbPosts, setDbPosts] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    api.blog
+      .getPosts()
+      .then((res) => {
+        if (active && res?.success && Array.isArray(res.posts) && res.posts.length > 0) {
+          setDbPosts(res.posts);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const categories = [
     { id: 'All Posts', name: 'All Posts', icon: 'grid' },
@@ -140,16 +160,38 @@ export default function BlogPage() {
     }
   ];
 
-  const filteredArticles = activeCategory === 'All Posts'
-    ? articles
-    : articles.filter(a => a.category === activeCategory);
+  const activeArticles = useMemo(() => {
+    if (dbPosts.length > 0) {
+      return dbPosts.map((p) => ({
+        id: p.slug || String(p.id),
+        slug: p.slug || String(p.id),
+        title: p.title,
+        category: p.category || 'Skincare Tips',
+        date: p.published_at || p.date || '',
+        readTime: p.read_time || p.readTime || '4 min read',
+        excerpt: p.excerpt || '',
+        image: p.image_url || p.image || '/assets/blog_featured_aloe_clean.png',
+        author: p.author || 'EarthGlaze Botanical Team',
+        content: p.content || '',
+        is_featured: Boolean(p.is_featured),
+      }));
+    }
+    return articles;
+  }, [dbPosts]);
 
-  const handleNewsletterSubmit = (e) => {
+  const filteredArticles =
+    activeCategory === 'All Posts'
+      ? activeArticles
+      : activeArticles.filter((a) => a.category === activeCategory);
+
+  const handleNewsletterSubmit = async (e) => {
     e.preventDefault();
-    if (newsletterEmail) {
+    if (!newsletterEmail) return;
+    try {
+      await api.contact.subscribeNewsletter(newsletterEmail);
       setNewsletterSubscribed(true);
       setNewsletterEmail('');
-    }
+    } catch {}
   };
 
   return (
@@ -478,7 +520,7 @@ export default function BlogPage() {
             {filteredArticles.map((article) => (
               <Link 
                 key={article.id}
-                href={article.id === 'simple-daily-routine' ? '/blog/a-natural-skincare-routine-with-earthglanze-essentials' : `/blog/${article.id}`}
+                href={`/blog/${article.slug || article.id}`}
                 className="bg-white rounded-[22px] sm:rounded-[24px] overflow-hidden border border-[#E8DEC8]/90 shadow-2xs hover:shadow-lg transition-all duration-300 flex flex-col group cursor-pointer hover:-translate-y-1 block no-underline"
               >
                 {/* Article Card Image Header with Overlapping Category Pill */}

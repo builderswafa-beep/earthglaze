@@ -19,6 +19,7 @@ export default function ContactPage() {
   });
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [mapFailed, setMapFailed] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -441,18 +442,33 @@ export default function ContactPage() {
           
           <div className="relative w-full rounded-[24px] sm:rounded-[32px] overflow-hidden border border-[#E2D8C3] shadow-md bg-[#E9F3E8] group">
             
-            {/* Live Interactive Original Google Maps iframe Embed */}
-            <iframe
-              src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d62325.26620573752!2d74.95475149301036!3d12.512638848773976!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3ba4825d1945f47f%3A0xc6cb1e8b2848c1f0!2sKasaragod%2C%20Kerala!5e0!3m2!1sen!2sin!4v1700000000000!5m2!1sen!2sin"
-              width="100%"
-              height="100%"
-              style={{ border: 0 }}
-              allowFullScreen=""
-              loading="lazy"
-              referrerPolicy="no-referrer-when-downgrade"
-              title="EarthGlaze Natural Skincare - Kasaragod, Kerala Live Location Map"
-              className="w-full h-[360px] sm:h-[400px] md:h-[450px] lg:h-[480px] border-0 block"
-            />
+            {/* Live Interactive Google Maps iframe Embed with Graceful Fallback */}
+            {mapFailed ? (
+              <div className="w-full h-[360px] sm:h-[400px] md:h-[450px] lg:h-[480px] bg-gradient-to-br from-[#E9F3E8] to-[#DCEBDD] flex flex-col items-center justify-center p-6 text-center">
+                <p className="font-serif font-bold text-lg text-[#1E3B2B]">
+                  {infoData.map_location_label || 'EarthGlaze Botanical Studio, Kasaragod, Kerala'}
+                </p>
+                <p className="text-xs text-[#4A5568] mt-1">
+                  {infoData.address || 'Vidyanagar, Kasaragod, Kerala - 671123'}
+                </p>
+              </div>
+            ) : (
+              <iframe
+                src={
+                  infoData.map_embed_url ||
+                  'https://www.google.com/maps?q=Kasaragod,Kerala,671123&output=embed'
+                }
+                width="100%"
+                height="100%"
+                style={{ border: 0 }}
+                allowFullScreen=""
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                onError={() => setMapFailed(true)}
+                title="EarthGlaze Natural Skincare - Kasaragod, Kerala Live Location Map"
+                className="w-full h-[360px] sm:h-[400px] md:h-[450px] lg:h-[480px] border-0 block"
+              />
+            )}
 
             {/* Floating Botanical Location Pin Overlay (Matching Design Attachment) */}
             <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none select-none z-10 flex flex-col items-center">

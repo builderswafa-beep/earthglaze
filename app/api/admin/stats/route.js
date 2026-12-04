@@ -1,23 +1,18 @@
 import { NextResponse } from 'next/server';
+import { getAdminStats } from '../../../../lib/db';
 import { requireAdminRequest } from '../../../../lib/serverAuth';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET(request) {
   const auth = requireAdminRequest(request);
   if (!auth.authorized) return auth.response;
 
-  return NextResponse.json({
-    success: true,
-    stats: {
-      total_sales: '0.00',
-      total_orders: 0,
-      total_customers: 0,
-      orders_by_status: {
-        pending: 0,
-        processing: 0,
-        shipped: 0,
-        delivered: 0,
-        cancelled: 0,
-      },
-    },
-  });
+  try {
+    const stats = getAdminStats();
+    return NextResponse.json({ success: true, stats });
+  } catch (error) {
+    console.error('[Admin Stats] Error:', error);
+    return NextResponse.json({ success: false, message: 'Failed to load analytics.' }, { status: 500 });
+  }
 }

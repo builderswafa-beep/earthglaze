@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { useSiteContent } from '../hooks/useSiteContent';
+import api from '../lib/api';
 
 const DEFAULT_REVIEWS = [
   {
@@ -65,9 +66,39 @@ const DEFAULT_REVIEWS = [
 export default function CustomerReviews() {
   const { getSection } = useSiteContent();
   const reviewsData = getSection('home', 'reviews');
-  const reviewsList = (Array.isArray(reviewsData?.points) && reviewsData.points.length > 0)
-    ? reviewsData.points
-    : DEFAULT_REVIEWS;
+  const [dbReviews, setDbReviews] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    api.reviews
+      .getAll()
+      .then((res) => {
+        if (active && res?.success && Array.isArray(res.reviews) && res.reviews.length > 0) {
+          setDbReviews(
+            res.reviews.map((r) => ({
+              id: r.id,
+              name: r.customer_name,
+              rating: r.rating || 5,
+              product: r.product_name || r.product_id || 'EarthGlaze',
+              comment: r.review_text,
+              verified: Boolean(r.verified_buyer),
+              featured: Boolean(r.is_featured),
+            }))
+          );
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const reviewsList =
+    dbReviews.length > 0
+      ? dbReviews
+      : Array.isArray(reviewsData?.points) && reviewsData.points.length > 0
+        ? reviewsData.points
+        : DEFAULT_REVIEWS;
 
   const scrollContainerRef = useRef(null);
   const [isPaused, setIsPaused] = useState(false);

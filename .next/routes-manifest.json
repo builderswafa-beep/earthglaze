@@ -35,6 +35,14 @@
   },
   "dynamicRoutes": [
     {
+      "page": "/api/blog/posts/[slug]",
+      "regex": "^/api/blog/posts/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPslug": "nxtPslug"
+      },
+      "namedRegex": "^/api/blog/posts/(?<nxtPslug>[^/]+?)(?:/)?$"
+    },
+    {
       "page": "/blog/[slug]",
       "regex": "^/blog/([^/]+?)(?:/)?$",
       "routeKeys": {
@@ -81,6 +89,12 @@
       "namedRegex": "^/admin(?:/)?$"
     },
     {
+      "page": "/api/admin/blog",
+      "regex": "^/api/admin/blog(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/admin/blog(?:/)?$"
+    },
+    {
       "page": "/api/admin/content",
       "regex": "^/api/admin/content(?:/)?$",
       "routeKeys": {},
@@ -99,6 +113,12 @@
       "namedRegex": "^/api/admin/customers(?:/)?$"
     },
     {
+      "page": "/api/admin/enquiries",
+      "regex": "^/api/admin/enquiries(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/admin/enquiries(?:/)?$"
+    },
+    {
       "page": "/api/admin/orders",
       "regex": "^/api/admin/orders(?:/)?$",
       "routeKeys": {},
@@ -109,6 +129,12 @@
       "regex": "^/api/admin/products(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/api/admin/products(?:/)?$"
+    },
+    {
+      "page": "/api/admin/reviews",
+      "regex": "^/api/admin/reviews(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/admin/reviews(?:/)?$"
     },
     {
       "page": "/api/admin/stats",
@@ -141,16 +167,52 @@
       "namedRegex": "^/api/auth/register(?:/)?$"
     },
     {
+      "page": "/api/blog/posts",
+      "regex": "^/api/blog/posts(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/blog/posts(?:/)?$"
+    },
+    {
+      "page": "/api/checkout/process",
+      "regex": "^/api/checkout/process(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/checkout/process(?:/)?$"
+    },
+    {
       "page": "/api/contact/submit",
       "regex": "^/api/contact/submit(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/api/contact/submit(?:/)?$"
     },
     {
+      "page": "/api/media",
+      "regex": "^/api/media(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/media(?:/)?$"
+    },
+    {
+      "page": "/api/newsletter/subscribe",
+      "regex": "^/api/newsletter/subscribe(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/newsletter/subscribe(?:/)?$"
+    },
+    {
+      "page": "/api/orders/track",
+      "regex": "^/api/orders/track(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/orders/track(?:/)?$"
+    },
+    {
       "page": "/api/products",
       "regex": "^/api/products(?:/)?$",
       "routeKeys": {},
       "namedRegex": "^/api/products(?:/)?$"
+    },
+    {
+      "page": "/api/reviews",
+      "regex": "^/api/reviews(?:/)?$",
+      "routeKeys": {},
+      "namedRegex": "^/api/reviews(?:/)?$"
     },
     {
       "page": "/blog",

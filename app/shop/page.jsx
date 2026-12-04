@@ -56,12 +56,16 @@ export default function ShopPage() {
   const { addToCart } = useCart();
   const { getSection } = useSiteContent();
   const shopData = getSection('shop', 'hero');
-  const [dbProducts, setDbProducts] = useState(SHOP_PRODUCTS);
+  const whyEarthglaze = getSection('shop', 'why_earthglaze');
+  const promoBanner = getSection('shop', 'promo_banner');
+  const [dbProducts, setDbProducts] = useState([]);
+  const [loadingProducts, setLoadingProducts] = useState(true);
   const [activeTab, setActiveTab] = useState('All Products');
+  const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategories, setSelectedCategories] = useState([]);
   const [selectedBenefits, setSelectedBenefits] = useState([]);
-  const [maxPrice, setMaxPrice] = useState(400);
-  const [minPrice, setMinPrice] = useState(120);
+  const [maxPrice, setMaxPrice] = useState(2000);
+  const [minPrice, setMinPrice] = useState(0);
   const [sortBy, setSortBy] = useState('featured');
   const [wishlist, setWishlist] = useState({});
   const [toastMessage, setToastMessage] = useState('');
@@ -70,35 +74,40 @@ export default function ShopPage() {
   const [showFilters, setShowFilters] = useState(false);
 
   useEffect(() => {
+    let active = true;
     async function loadDbProducts() {
       try {
         const res = await api.products.getAll();
-        if (res.success && Array.isArray(res.products) && res.products.length > 0) {
-          const formatted = res.products.map(p => ({
+        if (active && res.success && Array.isArray(res.products)) {
+          const formatted = res.products.map((p) => ({
             id: p.id,
             slug: p.slug,
             name: p.name,
-            category: p.category?.name || p.category_name || 'Soaps',
+            category: p.category?.name || p.category_name || p.category || 'Soaps',
             price: Number(p.sale_price || p.price),
-            original_price: Number(p.original_price || p.price + 50),
+            original_price: Number(p.original_price || p.price),
             rating: Number(p.rating || 4.8),
-            reviews: p.review_count || 120,
-            benefits: p.benefits ? p.benefits.split(',').map(s => s.trim()) : ['Natural Care'],
-            image: p.slug.includes('goat')
-              ? '/assets/shop_card_goatmilk_hd.png'
-              : p.slug.includes('balm')
-              ? '/assets/shop_card_lipbalm_hd.png'
-              : '/assets/shop_card_manjistha_hd.png',
+            reviews: p.review_count || 0,
+            benefits: p.benefits ? String(p.benefits).split(',').map((s) => s.trim()).filter(Boolean) : ['Natural Care'],
+            image: p.image || p.image_photo || p.image_closed || '/assets/shop_card_manjistha_hd.png',
+            image_closed: p.image_closed || p.image,
+            image_open: p.image_open || p.image_closed || p.image,
             tagline: p.tagline || p.description,
-            inStock: (p.stock_qty ?? 1) > 0
+            stock_qty: Number(p.stock_qty ?? 0),
+            inStock: Number(p.stock_qty ?? 0) > 0,
           }));
           setDbProducts(formatted);
         }
       } catch (err) {
-        console.error('Failed to load products from database, using cached:', err);
+        console.error('Failed to load products from database:', err);
+      } finally {
+        if (active) setLoadingProducts(false);
       }
     }
     loadDbProducts();
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -159,8 +168,14 @@ export default function ShopPage() {
   const filteredProducts = useMemo(() => {
     return dbProducts.filter(product => {
       // 1. Top tabs filter
-      if (activeTab === 'Soaps' && product.category !== 'Soaps') return false;
-      if (activeTab === 'Lip Care' && product.category !== 'Lip Care') return false;
+      if (activeTab !== 'All Products' && product.category !== activeTab) return false;
+
+      // Search filter
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const hay = `${product.name} ${product.tagline || ''} ${product.category || ''} ${(product.benefits || []).join(' ')}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
 
       // 2. Sidebar category checkboxes
       if (selectedCategories.length > 0 && !selectedCategories.includes(product.category)) {
@@ -185,7 +200,7 @@ export default function ShopPage() {
       if (sortBy === 'rating') return b.rating - a.rating;
       return 0; // featured
     });
-  }, [dbProducts, activeTab, selectedCategories, minPrice, maxPrice, selectedBenefits, sortBy]);
+  }, [dbProducts, activeTab, searchQuery, selectedCategories, minPrice, maxPrice, selectedBenefits, sortBy]);
 
   const handleCategoryChange = (cat) => {
     setSelectedCategories(prev => 
@@ -339,8 +354,21 @@ export default function ShopPage() {
 
             </div>
 
-            {/* Right Controls: Filter Toggle Button + Sort By Dropdown */}
-            <div className="flex items-center justify-between sm:justify-end gap-3 w-full md:w-auto">
+            {/* Right Controls: Search + Filter Toggle Button + Sort By Dropdown */}
+            <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 w-full md:w-auto">
+              <div className="relative flex-1 sm:flex-initial min-w-[180px]">
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search skincare..."
+                  aria-label="Search products"
+                  className="w-full sm:w-48 lg:w-56 pl-8 pr-3 py-2 rounded-full bg-white border border-[#E8DEC8] text-xs text-[#1E3B2B] placeholder:text-stone-400 focus:outline-none focus:border-[#103B23]"
+                />
+                <svg className="w-3.5 h-3.5 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                </svg>
+              </div>
               
               {/* FILTERS TOGGLE BUTTON (Requirement: Hidden by default, smooth toggle, expands full-width when collapsed) */}
               <button

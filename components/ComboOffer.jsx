@@ -143,6 +143,8 @@ export default function ComboOffer() {
 
   const activeItem = selectedProduct ? products.find(p => p.id === selectedProduct) : null;
 
+  if (comboData?.enabled === false) return null;
+
   return (
     <section id="offer" className="py-6 sm:py-8 lg:py-10 bg-[#FAF7F2] overflow-hidden" aria-label="Botanical Combo Offer">
       <div className="max-w-[1600px] w-full mx-auto px-4 sm:px-8 lg:px-12">
