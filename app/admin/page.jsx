@@ -176,9 +176,10 @@ export default function AdminDashboardPage() {
         description: editingProduct.description,
         is_active: editingProduct.is_active,
         image: editingProduct.image,
-        image_closed: editingProduct.image_closed || editingProduct.image,
-        image_open: editingProduct.image_open || editingProduct.image_closed || editingProduct.image,
-        image_photo: editingProduct.image_photo || editingProduct.image,
+        image_closed: editingProduct.image_closed || '',
+        image_open: editingProduct.image_open || '',
+        image_photo: editingProduct.image_photo || editingProduct.image || '',
+        gallery: Array.isArray(editingProduct.gallery) ? editingProduct.gallery : [],
       });
       if (res.success) {
         notify(`Updated ${editingProduct.name} successfully!`);
@@ -1164,22 +1165,38 @@ export default function AdminDashboardPage() {
                     {/* Product Images (Main, Closed Box, Open Box) */}
                     <div className="space-y-3 pt-2 border-t border-stone-100">
                       <span className="block text-xs font-bold text-[#1E3B2B] uppercase">
-                        Product Images (Shop Card, Closed &amp; Open Packaging)
+                        Product Images (Main, Thumbnail / Closed Box &amp; Open Packaging)
                       </span>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         {[
-                          ['image', 'Main Shop Image'],
-                          ['image_closed', 'Closed Box'],
-                          ['image_open', 'Open Box'],
+                          ['image', 'Main Product Image'],
+                          ['image_closed', 'Thumbnail / Closed Box'],
+                          ['image_open', 'Open Packaging'],
                         ].map(([imgField, imgLabel]) => (
                           <div key={imgField} className="p-2.5 rounded-xl bg-stone-50 border border-stone-200 space-y-2">
-                            <span className="text-[11px] font-bold text-stone-700 block">{imgLabel}</span>
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="text-[11px] font-bold text-stone-700">{imgLabel}</span>
+                              {editingProduct[imgField] && (
+                                <button
+                                  type="button"
+                                  onClick={() => setEditingProduct({ ...editingProduct, [imgField]: '' })}
+                                  title="Remove image"
+                                  className="text-[10px] font-bold text-red-600 hover:underline cursor-pointer"
+                                >
+                                  Delete
+                                </button>
+                              )}
+                            </div>
                             <div className="h-20 rounded-lg bg-white border border-stone-200 flex items-center justify-center p-1 overflow-hidden">
-                              <img
-                                src={editingProduct[imgField] || editingProduct.image || '/assets/shop_card_manjistha_hd.png'}
-                                alt={imgLabel}
-                                className="max-h-full max-w-full object-contain"
-                              />
+                              {editingProduct[imgField] ? (
+                                <img
+                                  src={editingProduct[imgField]}
+                                  alt={imgLabel}
+                                  className="max-h-full max-w-full object-contain"
+                                />
+                              ) : (
+                                <span className="text-[10px] text-stone-400">No image</span>
+                              )}
                             </div>
                             <input
                               type="text"
@@ -1213,6 +1230,111 @@ export default function AdminDashboardPage() {
                           </div>
                         ))}
                       </div>
+                    </div>
+
+                    {/* Product Detail Gallery & Extra Thumbnails */}
+                    <div className="space-y-3 pt-2 border-t border-stone-100">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-[#1E3B2B] uppercase">
+                          Additional Gallery &amp; Thumbnail Images ({(editingProduct.gallery || []).length})
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <label className="px-2.5 py-1 rounded-lg border border-stone-300 bg-white hover:bg-stone-50 text-[10px] font-bold text-[#1E3B2B] cursor-pointer">
+                            + Upload Gallery Image
+                            <input
+                              type="file"
+                              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                              className="hidden"
+                              onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                if (!file) return;
+                                const fd = new FormData();
+                                fd.append('file', file);
+                                fd.append('page_tag', 'products');
+                                const res = await api.admin.uploadMedia(fd);
+                                if (res?.success && res.url) {
+                                  setEditingProduct((prev) => ({
+                                    ...prev,
+                                    gallery: [...(prev.gallery || []), { image_url: res.url, display_order: (prev.gallery || []).length }],
+                                  }));
+                                  notify('Added gallery image.');
+                                }
+                              }}
+                            />
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setMediaPickerCallback(() => (url) =>
+                                setEditingProduct((prev) => ({
+                                  ...prev,
+                                  gallery: [...(prev.gallery || []), { image_url: url, display_order: (prev.gallery || []).length }],
+                                }))
+                              )
+                            }
+                            className="px-2.5 py-1 rounded-lg bg-[#E3EBE4] text-[#1E3B2B] text-[10px] font-bold cursor-pointer"
+                          >
+                            + Media Library
+                          </button>
+                        </div>
+                      </div>
+
+                      {(editingProduct.gallery || []).length === 0 ? (
+                        <p className="text-[11px] text-stone-400">
+                          No extra gallery images yet. Main, Thumbnail, and Open Packaging images appear automatically.
+                        </p>
+                      ) : (
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                          {(editingProduct.gallery || []).map((gItem, gIdx) => {
+                            const gUrl = typeof gItem === 'string' ? gItem : gItem.image_url;
+                            return (
+                              <div key={gIdx} className="p-2 rounded-xl bg-stone-50 border border-stone-200 space-y-1.5">
+                                <div className="h-16 rounded-lg bg-white border flex items-center justify-center p-1 overflow-hidden">
+                                  <img src={gUrl} alt={`Gallery ${gIdx + 1}`} className="max-h-full max-w-full object-contain" />
+                                </div>
+                                <div className="flex items-center justify-between gap-1">
+                                  <button
+                                    type="button"
+                                    disabled={gIdx === 0}
+                                    onClick={() => {
+                                      const next = [...(editingProduct.gallery || [])];
+                                      [next[gIdx - 1], next[gIdx]] = [next[gIdx], next[gIdx - 1]];
+                                      setEditingProduct({ ...editingProduct, gallery: next });
+                                    }}
+                                    className="px-1.5 py-0.5 rounded bg-white border text-[10px] font-bold disabled:opacity-40 cursor-pointer"
+                                    title="Move left"
+                                  >
+                                    ←
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setMediaPickerCallback(() => (url) => {
+                                        const next = [...(editingProduct.gallery || [])];
+                                        next[gIdx] = { image_url: url, display_order: gIdx };
+                                        setEditingProduct({ ...editingProduct, gallery: next });
+                                      })
+                                    }
+                                    className="px-1.5 py-0.5 rounded bg-[#1E3B2B] text-white text-[10px] font-bold cursor-pointer"
+                                  >
+                                    Replace
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const next = (editingProduct.gallery || []).filter((_, i) => i !== gIdx);
+                                      setEditingProduct({ ...editingProduct, gallery: next });
+                                    }}
+                                    className="px-1.5 py-0.5 rounded bg-red-50 text-red-700 text-[10px] font-bold cursor-pointer"
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex items-center gap-2 pt-1">

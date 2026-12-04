@@ -4,6 +4,7 @@ import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useCart } from '../../context/CartContext';
+import { useSiteContent } from '../../hooks/useSiteContent';
 import api from '../../lib/api';
 
 const DEFAULT_PRODUCTS = {
@@ -47,9 +48,9 @@ const DEFAULT_PRODUCTS = {
     benefits: 'Soothes dry and irritated skin, micro-exfoliates dead epidermal layers gently, and provides deep cellular hydration.',
     ingredients: 'Fresh Farm Goat Milk, Pure Cold-Pressed Coconut Oil, Raw Organic Shea Butter, Sweet Almond Oil, Extra Virgin Olive Oil, Botanical Lye.',
     how_to_use: 'Lather between wet palms until a rich milky foam appears. Gently apply all over body or face. Leave on for 30 seconds for maximum absorption of nutrients, then rinse with cool water.',
-    image_closed: '/assets/goat_milk_closed_box.png',
-    image_open: '/assets/goat_milk_open_box.png',
-    image_photo: '/assets/bestseller_goatmilk_photo_hd.png',
+    image_closed: '/assets/goatmilksoap_close_box.png',
+    image_open: '/assets/goatmilksoap_open_box.png',
+    image_photo: '/assets/bestseller_goat_photo_hd.png',
   },
   3: {
     id: 3,
@@ -69,9 +70,9 @@ const DEFAULT_PRODUCTS = {
     benefits: 'Heals dry and cracked lips, locks in deep moisture for 12 hours, and gives a natural rosy tint with regular use.',
     ingredients: 'Pure Beetroot (Beta Vulgaris) Extract, Golden Honeycomb Beeswax, Unrefined Shea Butter, Cold-Pressed Almond Oil, Vitamin E Oil, Pure Rose Damascena Oil.',
     how_to_use: 'Take a small amount onto your clean fingertip. Smooth evenly across dry or chapped lips. Apply whenever needed or before bed as an intensive overnight lip sleeping mask.',
-    image_closed: '/assets/lipbalm_box.png',
-    image_open: '/assets/bestseller_lipbalm_photo_hd.png',
-    image_photo: '/assets/bestseller_lipbalm_photo_hd.png',
+    image_closed: '/assets/lip_balm_closed_box.png',
+    image_open: '/assets/lipbalmopenbox.png',
+    image_photo: '/assets/bestseller_balm_photo_hd.png',
   }
 };
 
@@ -79,10 +80,13 @@ function ProductDetailContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { addToCart } = useCart();
+  const { getSection } = useSiteContent();
+  const routineConfig = getSection('product', 'routine');
 
   const idOrSlug = searchParams.get('id') || searchParams.get('slug') || '1';
 
   const [product, setProduct] = useState(DEFAULT_PRODUCTS[1]);
+  const [relatedCatalog, setRelatedCatalog] = useState([]);
   const [activeImage, setActiveImage] = useState('/assets/bestseller_manjistha_photo_hd.png');
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState('desc');
@@ -91,15 +95,22 @@ function ProductDetailContent() {
   const [addingToCart, setAddingToCart] = useState(false);
 
   useEffect(() => {
+    let active = true;
     async function fetchProduct() {
       setLoading(true);
       try {
         const res = await api.products.getByIdOrSlug(idOrSlug);
-        if (res.success && res.product) {
+        if (active && res.success && res.product) {
           setProduct(res.product);
-          setActiveImage(res.product.image_photo || res.product.image_closed || '/assets/bestseller_manjistha_photo_hd.png');
-        } else {
-          // fallback to matching default
+          if (Array.isArray(res.related)) setRelatedCatalog(res.related);
+          const firstImg =
+            res.product.image ||
+            res.product.image_photo ||
+            res.product.image_closed ||
+            res.product.gallery?.[0]?.image_url ||
+            '/assets/bestseller_manjistha_photo_hd.png';
+          setActiveImage(firstImg);
+        } else if (active) {
           const found = Object.values(DEFAULT_PRODUCTS).find(
             p => String(p.id) === String(idOrSlug) || p.slug === idOrSlug
           ) || DEFAULT_PRODUCTS[1];
@@ -107,17 +118,22 @@ function ProductDetailContent() {
           setActiveImage(found.image_photo || found.image_closed);
         }
       } catch (err) {
-        const found = Object.values(DEFAULT_PRODUCTS).find(
-          p => String(p.id) === String(idOrSlug) || p.slug === idOrSlug
-        ) || DEFAULT_PRODUCTS[1];
-        setProduct(found);
-        setActiveImage(found.image_photo || found.image_closed);
+        if (active) {
+          const found = Object.values(DEFAULT_PRODUCTS).find(
+            p => String(p.id) === String(idOrSlug) || p.slug === idOrSlug
+          ) || DEFAULT_PRODUCTS[1];
+          setProduct(found);
+          setActiveImage(found.image_photo || found.image_closed);
+        }
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
     fetchProduct();
     setQuantity(1);
+    return () => {
+      active = false;
+    };
   }, [idOrSlug]);
 
   const discountPercent = product.original_price && product.original_price > product.sale_price
@@ -143,13 +159,41 @@ function ProductDetailContent() {
     router.push('/cart');
   };
 
-  const galleryImages = [
-    product.image_photo,
-    product.image_closed,
-    product.image_open,
-  ].filter(Boolean);
+  const galleryImages = Array.from(
+    new Set(
+      [
+        product.image,
+        product.image_photo,
+        product.image_closed,
+        product.image_open,
+        ...(Array.isArray(product.gallery)
+          ? product.gallery.map((g) => (typeof g === 'string' ? g : g?.image_url))
+          : []),
+      ].filter(Boolean)
+    )
+  );
 
-  const relatedList = Object.values(DEFAULT_PRODUCTS).filter(p => p.id !== product.id);
+  const sourceRelated = relatedCatalog.length > 0 ? relatedCatalog : Object.values(DEFAULT_PRODUCTS).filter((p) => String(p.id) !== String(product.id));
+  const configuredIds = Array.isArray(routineConfig?.related_product_ids) && routineConfig.related_product_ids.length > 0
+    ? routineConfig.related_product_ids
+    : null;
+  const customItems = routineConfig?.custom_items || {};
+
+  const orderedRelated = configuredIds
+    ? configuredIds
+        .map((fid) => sourceRelated.find((p) => String(p.slug || p.id) === String(fid) || String(p.id) === String(fid)))
+        .filter(Boolean)
+    : sourceRelated;
+
+  const relatedList = orderedRelated.map((rel) => {
+    const slug = rel.slug || String(rel.id);
+    const override = customItems[slug] || {};
+    return {
+      ...rel,
+      displayImage: override.image || rel.image_photo || rel.image_closed || rel.image || '/assets/shop_card_manjistha_hd.png',
+      displayTagline: override.description || rel.tagline || rel.description || '',
+    };
+  });
 
   return (
     <div className="w-full min-h-screen bg-[#FAF7F2] text-[#1E3B2B] font-sans">
@@ -430,27 +474,31 @@ function ProductDetailContent() {
         </div>
 
         {/* Related Products Section */}
+        {routineConfig?.enabled !== false && relatedList.length > 0 && (
         <section className="mt-16 pt-12 border-t border-[#E8DEC8]">
-          <h2 className="text-2xl font-serif font-bold text-[#1E3B2B] mb-6">Complete Your Natural Skincare Routine</h2>
+          <h2 className="text-2xl font-serif font-bold text-[#1E3B2B] mb-6">
+            {routineConfig?.title || 'Complete Your Natural Skincare Routine'}
+          </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-2xl">
             {relatedList.map((rel) => (
               <Link 
                 key={rel.id} 
-                href={`/product?id=${rel.id}`}
+                href={`/product?id=${rel.slug || rel.id}`}
                 className="bg-white p-5 rounded-3xl border border-[#E8DEC8] hover:shadow-lg transition flex items-center gap-4 group"
               >
                 <div className="w-20 h-20 bg-[#FAF7F2] rounded-2xl p-2 flex items-center justify-center shrink-0">
-                  <img src={rel.image_photo || rel.image_closed} alt={rel.name} className="max-h-full max-w-full object-contain group-hover:scale-105 transition" />
+                  <img src={rel.displayImage} alt={rel.name} className="max-h-full max-w-full object-contain group-hover:scale-105 transition" />
                 </div>
                 <div>
                   <h3 className="font-serif font-bold text-base text-[#1E3B2B] group-hover:text-emerald-800 transition">{rel.name}</h3>
-                  <p className="text-xs text-stone-500 line-clamp-1 mt-0.5">{rel.tagline}</p>
-                  <span className="font-bold text-sm text-[#1E3B2B] block mt-1.5">₹{rel.sale_price}</span>
+                  <p className="text-xs text-stone-500 line-clamp-1 mt-0.5">{rel.displayTagline}</p>
+                  <span className="font-bold text-sm text-[#1E3B2B] block mt-1.5">₹{rel.sale_price || rel.price}</span>
                 </div>
               </Link>
             ))}
           </div>
         </section>
+        )}
       </main>
 
     </div>

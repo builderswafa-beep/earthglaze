@@ -6,6 +6,7 @@ import api from '../../lib/api';
 const PAGE_TABS = [
   { id: 'home', label: '🏠 Home', path: '/' },
   { id: 'shop', label: '🛍️ Shop', path: '/shop' },
+  { id: 'product', label: '🧴 Product Detail', path: '/product' },
   { id: 'about', label: '🌿 About Us', path: '/about' },
   { id: 'story', label: '📖 Our Story', path: '/story' },
   { id: 'blog', label: '📝 Blog', path: '/blog' },
@@ -345,8 +346,10 @@ export default function CmsEditorView({
         )}
       </div>
 
-      {/* Accordion 2: Hero Carousel Products OR Customer Favourites Manager */}
-      {(selectedSection === 'hero' && 'carousel_product_ids' in currentData) || selectedSection === 'favourites' ? (
+      {/* Accordion 2: Hero Carousel Products OR Customer Favourites OR Product Routine Manager */}
+      {(selectedSection === 'hero' && 'carousel_product_ids' in currentData) ||
+      selectedSection === 'favourites' ||
+      (selectedPage === 'product' && selectedSection === 'routine') ? (
         <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
           <button
             type="button"
@@ -356,13 +359,153 @@ export default function CmsEditorView({
             <span className="font-serif font-bold text-base text-[#1E3B2B]">
               {selectedSection === 'hero'
                 ? '🎠 Hero Carousel Product Order'
-                : '⭐ Customer Favourites — Featured Products & Banner'}
+                : selectedPage === 'product' && selectedSection === 'routine'
+                  ? '🧴 Complete Your Natural Skincare Routine — Related Products & Order'
+                  : '⭐ Customer Favourites — Featured Products & Banner'}
             </span>
             <span className="text-xs font-bold text-stone-500">{openAccordions.special ? '▲ Hide' : '▼ Show'}</span>
           </button>
 
           {openAccordions.special && (
             <div className="p-5 space-y-4">
+              {selectedPage === 'product' && selectedSection === 'routine' && (() => {
+                const routineIds = Array.isArray(currentData.related_product_ids)
+                  ? currentData.related_product_ids
+                  : products.map((p) => p.slug || String(p.id));
+                const customItems = currentData.custom_items || {};
+
+                const moveRoutineItem = (idx, dir) => {
+                  const next = [...routineIds];
+                  const target = idx + dir;
+                  if (target < 0 || target >= next.length) return;
+                  [next[idx], next[target]] = [next[target], next[idx]];
+                  onUpdateField(selectedPage, selectedSection, 'related_product_ids', next);
+                };
+
+                const toggleRoutineProduct = (slug) => {
+                  const next = routineIds.includes(slug)
+                    ? routineIds.filter((id) => id !== slug)
+                    : [...routineIds, slug];
+                  onUpdateField(selectedPage, selectedSection, 'related_product_ids', next);
+                };
+
+                const updateCustomItem = (slug, field, val) => {
+                  const nextCustom = {
+                    ...customItems,
+                    [slug]: { ...(customItems[slug] || {}), [field]: val },
+                  };
+                  onUpdateField(selectedPage, selectedSection, 'custom_items', nextCustom);
+                };
+
+                return (
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <p className="text-xs font-bold text-stone-700">
+                        Selected Related Products &amp; Display Order (use ↑ / ↓ to reorder)
+                      </p>
+                      {routineIds.map((slug, idx) => {
+                        const prod = products.find((p) => (p.slug || String(p.id)) === String(slug));
+                        if (!prod) return null;
+                        const override = customItems[slug] || {};
+                        const displayImg = override.image || prod.image_photo || prod.image_closed || prod.image;
+                        return (
+                          <div key={slug} className="p-3 rounded-xl bg-stone-50 border border-stone-200 space-y-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-3">
+                                <img src={displayImg} alt={prod.name} className="w-10 h-10 object-contain rounded-lg bg-white border p-1" />
+                                <div>
+                                  <p className="text-xs font-bold text-[#1E3B2B]">
+                                    #{idx + 1} • {prod.name} (₹{prod.sale_price || prod.price})
+                                  </p>
+                                  <p className="text-[10px] text-stone-500 font-mono">{slug}</p>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  onClick={() => moveRoutineItem(idx, -1)}
+                                  className="px-2 py-1 rounded bg-white border text-xs font-bold disabled:opacity-40 cursor-pointer"
+                                >
+                                  ↑
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === routineIds.length - 1}
+                                  onClick={() => moveRoutineItem(idx, 1)}
+                                  className="px-2 py-1 rounded bg-white border text-xs font-bold disabled:opacity-40 cursor-pointer"
+                                >
+                                  ↓
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => toggleRoutineProduct(slug)}
+                                  className="px-2.5 py-1 rounded bg-red-50 text-red-700 text-xs font-bold cursor-pointer"
+                                >
+                                  Remove
+                                </button>
+                              </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                              <div className="flex items-center gap-1.5">
+                                <input
+                                  type="text"
+                                  value={override.image || ''}
+                                  onChange={(e) => updateCustomItem(slug, 'image', e.target.value)}
+                                  placeholder="Optional custom image URL (blank = product image)"
+                                  className="flex-1 px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-[11px] font-mono"
+                                />
+                                {onOpenMediaPicker && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      onOpenMediaPicker((url) => updateCustomItem(slug, 'image', url))
+                                    }
+                                    className="px-2.5 py-1.5 rounded-lg bg-[#1E3B2B] text-white text-[10px] font-bold cursor-pointer"
+                                  >
+                                    Media
+                                  </button>
+                                )}
+                              </div>
+                              <input
+                                type="text"
+                                value={override.description || ''}
+                                onChange={(e) => updateCustomItem(slug, 'description', e.target.value)}
+                                placeholder="Optional custom description (blank = product tagline)"
+                                className="w-full px-2.5 py-1.5 rounded-lg border border-stone-300 bg-white text-[11px]"
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {products.some((p) => !routineIds.includes(p.slug || String(p.id))) && (
+                      <div className="pt-2 border-t border-stone-100">
+                        <p className="text-[11px] font-bold text-stone-500 mb-2">Add Product to Routine:</p>
+                        <div className="flex flex-wrap gap-2">
+                          {products
+                            .filter((p) => !routineIds.includes(p.slug || String(p.id)))
+                            .map((p) => {
+                              const slug = p.slug || String(p.id);
+                              return (
+                                <button
+                                  key={slug}
+                                  type="button"
+                                  onClick={() => toggleRoutineProduct(slug)}
+                                  className="px-3 py-1.5 rounded-xl bg-[#E3EBE4] hover:bg-[#d3e2d5] text-[#1E3B2B] text-xs font-bold cursor-pointer"
+                                >
+                                  + {p.name}
+                                </button>
+                              );
+                            })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
               {selectedSection === 'hero' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   {Array.from({ length: 4 }, (_, index) => {

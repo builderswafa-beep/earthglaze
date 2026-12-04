@@ -43,6 +43,14 @@
       "namedRegex": "^/api/blog/posts/(?<nxtPslug>[^/]+?)(?:/)?$"
     },
     {
+      "page": "/api/products/[id]",
+      "regex": "^/api/products/([^/]+?)(?:/)?$",
+      "routeKeys": {
+        "nxtPid": "nxtPid"
+      },
+      "namedRegex": "^/api/products/(?<nxtPid>[^/]+?)(?:/)?$"
+    },
+    {
       "page": "/api/uploads/[filename]",
       "regex": "^/api/uploads/([^/]+?)(?:/)?$",
       "routeKeys": {
