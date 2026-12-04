@@ -50,9 +50,12 @@ const DEFAULT_FAQ_POINTS = [
 export default function FAQSection() {
   const { getSection } = useSiteContent();
   const faqData = getSection('home', 'faq');
-  const points = (Array.isArray(faqData?.points) && faqData.points.length > 0)
+  const rawPoints = (Array.isArray(faqData?.points) && faqData.points.length > 0)
     ? faqData.points
     : DEFAULT_FAQ_POINTS;
+  const points = rawPoints.filter((pt) => pt.enabled !== false);
+
+  if (faqData?.enabled === false) return null;
 
   // Split into left & right columns
   const half = Math.ceil(points.length / 2);

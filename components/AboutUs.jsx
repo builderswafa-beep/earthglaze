@@ -14,9 +14,12 @@ export default function AboutUs() {
     { title: 'Skin-Friendly', subtitle: '& Gentle', icon: '💧' },
   ];
 
-  const points = (Array.isArray(aboutData.points) && aboutData.points.length > 0)
+  const rawPoints = (Array.isArray(aboutData.points) && aboutData.points.length > 0)
     ? aboutData.points
     : defaultPoints;
+  const points = rawPoints.filter((pt) => pt.enabled !== false);
+
+  if (aboutData.enabled === false) return null;
 
   return (
     <section 

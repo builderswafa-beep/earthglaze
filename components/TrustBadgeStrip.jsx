@@ -104,15 +104,19 @@ export default function TrustBadgeStrip() {
   ];
 
   const trustFeatures = (Array.isArray(trustData.points) && trustData.points.length > 0)
-    ? trustData.points.map((pt, idx) => ({
-        id: `trust-pt-${pt.id || idx}`,
-        title: pt.title || pt.text || '',
-        subtitle: pt.subtitle || pt.desc || '',
-        icon: defaultTrustFeatures[idx % defaultTrustFeatures.length]?.icon || (
-          <span className="text-xl">{pt.icon || '🌿'}</span>
-        ),
-      }))
+    ? trustData.points
+        .filter((pt) => pt.enabled !== false)
+        .map((pt, idx) => ({
+          id: `trust-pt-${pt.id || idx}`,
+          title: pt.title || pt.text || '',
+          subtitle: pt.subtitle || pt.desc || '',
+          icon: defaultTrustFeatures[idx % defaultTrustFeatures.length]?.icon || (
+            <span className="text-xl">{pt.icon || '🌿'}</span>
+          ),
+        }))
     : defaultTrustFeatures;
+
+  if (trustData.enabled === false) return null;
 
   return (
     <section 

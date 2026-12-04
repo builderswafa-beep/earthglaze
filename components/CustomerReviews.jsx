@@ -96,9 +96,9 @@ export default function CustomerReviews() {
   const reviewsList =
     dbReviews.length > 0
       ? dbReviews
-      : Array.isArray(reviewsData?.points) && reviewsData.points.length > 0
-        ? reviewsData.points
-        : DEFAULT_REVIEWS;
+      : (Array.isArray(reviewsData?.points) && reviewsData.points.length > 0
+          ? reviewsData.points.filter((pt) => pt.enabled !== false)
+          : DEFAULT_REVIEWS);
 
   const scrollContainerRef = useRef(null);
   const [isPaused, setIsPaused] = useState(false);

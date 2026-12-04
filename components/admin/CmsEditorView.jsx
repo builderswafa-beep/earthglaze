@@ -11,7 +11,7 @@ const PAGE_TABS = [
   { id: 'story', label: '📖 Our Story', path: '/story' },
   { id: 'blog', label: '📝 Blog', path: '/blog' },
   { id: 'contact', label: '💬 Contact', path: '/contact' },
-  { id: 'faq', label: '❓ FAQ', path: '/faq' },
+  { id: 'faq', label: '❓ FAQ', path: '/#faq' },
   { id: 'navbar', label: '📢 Header', path: '/' },
   { id: 'footer', label: '🦶 Footer', path: '/' },
   { id: 'policies', label: '📜 Policies', path: '/' },
@@ -261,6 +261,19 @@ export default function CmsEditorView({
                 ['badge_text', 'Badge Text'],
                 ['title', 'Main Heading / Title'],
                 ['title_highlight', 'Highlighted Title Part'],
+                ['routine_heading', 'Routine Heading'],
+                ['routine_highlight', 'Routine Highlight'],
+                ['promo_title', 'Promo Title'],
+                ['promo_highlight', 'Promo Highlight'],
+                ['promo_subtitle', 'Promo Subtitle'],
+                ['promo_cta_label', 'Promo CTA Label'],
+                ['promo_cta_link', 'Promo CTA Link'],
+                ['date', 'Published Date'],
+                ['read_time', 'Reading Time'],
+                ['hero_alt', 'Hero Image Alt Text'],
+                ['mission_title', 'Mission Heading'],
+                ['vision_title', 'Vision Heading'],
+                ['brand_name', 'Brand Name'],
                 ['promo_banner', 'Promo Banner Text'],
                 ['cta_primary_label', 'Primary CTA Label'],
                 ['cta_primary_link', 'Primary CTA Link'],
@@ -327,6 +340,9 @@ export default function CmsEditorView({
             {[
               ['subtitle', 'Subtitle / Supporting Copy'],
               ['description', 'Description'],
+              ['intro', 'Article Introduction'],
+              ['mission_desc', 'Mission Description'],
+              ['vision_desc', 'Vision Description'],
               ['promise', 'Brand Promise'],
               ['content', 'Policy / Body Content'],
               ['meta_description', 'Global Meta Description'],
@@ -368,9 +384,11 @@ export default function CmsEditorView({
         )}
       </div>
 
-      {/* Accordion 2: Hero Carousel Products OR Customer Favourites OR Product Routine Manager */}
+      {/* Accordion 2: Hero Carousel Products OR Customer Favourites OR Combo/NewlyLaunched OR Product Routine Manager */}
       {(selectedSection === 'hero' && 'carousel_product_ids' in currentData) ||
       selectedSection === 'favourites' ||
+      selectedSection === 'combo' ||
+      selectedSection === 'newly_launched' ||
       (selectedPage === 'product' && selectedSection === 'routine') ? (
         <div className="bg-white rounded-2xl border border-stone-200 overflow-hidden">
           <button
@@ -381,15 +399,63 @@ export default function CmsEditorView({
             <span className="font-serif font-bold text-base text-[#1E3B2B]">
               {selectedSection === 'hero'
                 ? '🎠 Hero Carousel Product Order'
-                : selectedPage === 'product' && selectedSection === 'routine'
-                  ? '🧴 Complete Your Natural Skincare Routine — Related Products & Order'
-                  : '⭐ Customer Favourites — Featured Products & Banner'}
+                : selectedSection === 'combo'
+                  ? '🎁 Combo Included Products'
+                  : selectedSection === 'newly_launched'
+                    ? '✨ Newly Launched Product Link'
+                    : selectedPage === 'product' && selectedSection === 'routine'
+                      ? '🧴 Complete Your Natural Skincare Routine — Related Products & Order'
+                      : '⭐ Customer Favourites — Featured Products & Banner'}
             </span>
             <span className="text-xs font-bold text-stone-500">{openAccordions.special ? '▲ Hide' : '▼ Show'}</span>
           </button>
 
           {openAccordions.special && (
             <div className="p-5 space-y-4">
+              {selectedSection === 'combo' && (
+                <div className="space-y-2">
+                  <p className="text-xs font-bold text-stone-700">Included Combo Products</p>
+                  <div className="flex flex-wrap gap-2">
+                    {products.map((p) => {
+                      const slug = p.slug || String(p.id);
+                      const included = Array.isArray(currentData.included_product_ids) ? currentData.included_product_ids : [];
+                      const checked = included.includes(slug);
+                      return (
+                        <label key={slug} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-stone-50 border border-stone-200 text-xs font-semibold cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => {
+                              const next = e.target.checked
+                                ? Array.from(new Set([...included, slug]))
+                                : included.filter((id) => id !== slug);
+                              onUpdateField(selectedPage, selectedSection, 'included_product_ids', next);
+                            }}
+                          />
+                          <span>{p.name}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {selectedSection === 'newly_launched' && (
+                <label className="block text-xs font-bold text-stone-700 max-w-sm">
+                  Linked Product from Catalog
+                  <select
+                    value={currentData.product_id || 'beetroot-lip-balm'}
+                    onChange={(e) => onUpdateField(selectedPage, selectedSection, 'product_id', e.target.value)}
+                    className="mt-1 w-full px-3 py-2 rounded-xl border border-stone-300 bg-stone-50 text-xs"
+                  >
+                    {products.map((p) => (
+                      <option key={p.slug || p.id} value={p.slug || String(p.id)}>
+                        {p.name} (₹{p.sale_price || p.price})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               {selectedPage === 'product' && selectedSection === 'routine' && (() => {
                 const routineIds = Array.isArray(currentData.related_product_ids)
                   ? currentData.related_product_ids
@@ -737,15 +803,53 @@ export default function CmsEditorView({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {points.map((pt, idx) => (
                   <div key={pt.id || idx} className="p-3.5 rounded-xl bg-stone-50 border border-stone-200 space-y-2">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-bold text-stone-500">Item #{idx + 1}</span>
-                      <button
-                        type="button"
-                        onClick={() => onDeletePoint(selectedPage, selectedSection, idx)}
-                        className="text-[11px] font-bold text-red-600 cursor-pointer"
-                      >
-                        Remove
-                      </button>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[11px] font-bold text-stone-500">Item #{idx + 1}</span>
+                        <label className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-800 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={pt.enabled !== false}
+                            onChange={(e) => onUpdatePoint(selectedPage, selectedSection, idx, 'enabled', e.target.checked)}
+                          />
+                          <span>Active</span>
+                        </label>
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => {
+                            const next = [...points];
+                            [next[idx - 1], next[idx]] = [next[idx], next[idx - 1]];
+                            onUpdateField(selectedPage, selectedSection, 'points', next);
+                          }}
+                          className="px-1.5 py-0.5 rounded bg-white border text-[10px] font-bold disabled:opacity-40 cursor-pointer"
+                          title="Move up"
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === points.length - 1}
+                          onClick={() => {
+                            const next = [...points];
+                            [next[idx + 1], next[idx]] = [next[idx], next[idx + 1]];
+                            onUpdateField(selectedPage, selectedSection, 'points', next);
+                          }}
+                          className="px-1.5 py-0.5 rounded bg-white border text-[10px] font-bold disabled:opacity-40 cursor-pointer"
+                          title="Move down"
+                        >
+                          ↓
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onDeletePoint(selectedPage, selectedSection, idx)}
+                          className="text-[11px] font-bold text-red-600 cursor-pointer ml-1"
+                        >
+                          Remove
+                        </button>
+                      </div>
                     </div>
                     {'icon' in pt && (
                       <input
