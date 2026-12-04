@@ -37,6 +37,7 @@ export default function CmsEditorView({
   onReset,
   onOpenMediaPicker,
   onOpenProductsTab,
+  onOpenBlogTab,
   notify,
 }) {
   const [openAccordions, setOpenAccordions] = useState({
@@ -181,6 +182,27 @@ export default function CmsEditorView({
             className="px-4 py-2 rounded-xl bg-[#1E3B2B] text-white text-xs font-bold cursor-pointer"
           >
             🛍️ Open Products &amp; Inventory →
+          </button>
+        </div>
+      )}
+
+      {/* Blog Articles Shortcut */}
+      {selectedPage === 'blog' && onOpenBlogTab && (
+        <div className="bg-[#E3EBE4] border border-[#235327]/20 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-bold text-[#1E3B2B]">
+              Manage Blog Cards, Featured Articles &amp; Categories
+            </p>
+            <p className="text-[11px] text-stone-600">
+              Create, edit, publish, or delete blog articles and upload article images in Blog Management.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onOpenBlogTab}
+            className="px-4 py-2 rounded-xl bg-[#1E3B2B] text-white text-xs font-bold cursor-pointer"
+          >
+            📝 Open Blog Management →
           </button>
         </div>
       )}
@@ -626,6 +648,15 @@ export default function CmsEditorView({
                         <span className="text-xs font-bold text-[#1E3B2B] capitalize">
                           {imgKey.replace(/_/g, ' ')}
                         </span>
+                        {val && (
+                          <button
+                            type="button"
+                            onClick={() => onUpdateField(selectedPage, selectedSection, imgKey, '')}
+                            className="text-[10px] font-bold text-red-600 hover:underline cursor-pointer"
+                          >
+                            Delete
+                          </button>
+                        )}
                       </div>
 
                       <div className="h-28 rounded-xl bg-white border border-stone-200 flex items-center justify-center p-2 overflow-hidden">

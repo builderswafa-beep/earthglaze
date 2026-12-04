@@ -2712,6 +2712,7 @@ export default function AdminDashboardPage() {
             onReset={handleResetCms}
             onOpenMediaPicker={(cb) => setMediaPickerCallback(() => cb)}
             onOpenProductsTab={() => setCurrentTab('products')}
+            onOpenBlogTab={() => setCurrentTab('blog')}
             notify={notify}
           />
         )}
