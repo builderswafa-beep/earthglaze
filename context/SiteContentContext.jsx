@@ -20,7 +20,6 @@ export function SiteContentProvider({ initialContent, children }) {
       const res = await api.admin.getContent('published');
       if (res && res.success && res.content) {
         setContent(res.content);
-        saveStoredContent(res.content);
       }
     } catch {
       // Keep current content on transient error

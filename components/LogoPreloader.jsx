@@ -7,77 +7,78 @@ export default function LogoPreloader() {
   const pathname = usePathname();
   const isAdminRoute = pathname?.startsWith('/admin');
 
-  const [phase, setPhase] = useState(() => {
-    if (isAdminRoute) return 'done';
-    if (typeof window !== 'undefined') {
-      try {
-        if (sessionStorage.getItem('eg_preloaded') === 'true') {
-          return 'done';
-        }
-      } catch (e) {}
-    }
-    return 'center';
-  });
+  // Always start in 'idle' so SSR and initial client hydration match 100% (no hydration mismatch on refresh)
+  const [phase, setPhase] = useState('idle'); // 'idle' | 'center' | 'flying' | 'done'
   const [logoCoords, setLogoCoords] = useState(null);
   const [progress, setProgress] = useState(0);
   const [targetRect, setTargetRect] = useState(null);
   const preloaderLogoRef = useRef(null);
 
   useEffect(() => {
-    // Skip preloader on admin routes or if already preloaded in this session
     if (isAdminRoute) {
       setPhase('done');
       return;
     }
+
     try {
       if (sessionStorage.getItem('eg_preloaded') === 'true') {
         setPhase('done');
         return;
       }
-    } catch (e) {}
+    } catch {}
 
-    // Prevent scrolling while preloader is active
+    setPhase('center');
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
-    // Absolute safety timeout: force completion after 1.8s max
-    const safetyTimer = setTimeout(() => {
+    let cancelled = false;
+    let animFrame = null;
+    let measureTimer = null;
+    let flyTimer = null;
+    let doneTimer = null;
+
+    const finishPreloader = () => {
+      if (cancelled) return;
       document.body.style.overflow = originalOverflow || '';
       const headerLogo = document.getElementById('header-brand-logo');
       if (headerLogo) {
         headerLogo.style.opacity = '1';
+        headerLogo.style.transition = 'opacity 0.2s ease-in';
       }
-      try { sessionStorage.setItem('eg_preloaded', 'true'); } catch (e) {}
+      try {
+        sessionStorage.setItem('eg_preloaded', 'true');
+      } catch {}
       setPhase('done');
-    }, 1800);
+    };
 
-    // Measure initial center position
-    const timer = setTimeout(() => {
-      if (preloaderLogoRef.current) {
-        const rect = preloaderLogoRef.current.getBoundingClientRect();
-        setLogoCoords({
-          top: rect.top,
-          left: rect.left,
-          width: rect.width,
-          height: rect.height,
-        });
-      }
+    // Absolute safety timeout: force completion after 1.6s max
+    const safetyTimer = setTimeout(finishPreloader, 1600);
+
+    measureTimer = setTimeout(() => {
+      if (cancelled || !preloaderLogoRef.current) return;
+      const rect = preloaderLogoRef.current.getBoundingClientRect();
+      setLogoCoords({
+        top: rect.top,
+        left: rect.left,
+        width: rect.width,
+        height: rect.height,
+      });
     }, 30);
 
-    // Smooth fast progress animation from 0 to 100
     const startProgressTime = performance.now();
-    const progressDuration = 600;
+    const progressDuration = 550;
 
     const updateProgress = (now) => {
+      if (cancelled) return;
       const elapsed = now - startProgressTime;
       const pct = Math.min(Math.round((elapsed / progressDuration) * 100), 100);
       setProgress(pct);
 
       if (pct < 100) {
-        requestAnimationFrame(updateProgress);
+        animFrame = requestAnimationFrame(updateProgress);
       } else {
-        // Progress complete: measure header logo target location
-        setTimeout(() => {
+        flyTimer = setTimeout(() => {
+          if (cancelled) return;
           const headerLogo = document.getElementById('header-brand-logo');
           if (headerLogo) {
             const hRect = headerLogo.getBoundingClientRect();
@@ -89,131 +90,103 @@ export default function LogoPreloader() {
             });
             headerLogo.style.opacity = '0';
           }
-          // Initiate flight to header
           setPhase('flying');
           document.body.style.overflow = originalOverflow || '';
-
-          // Finish docking after flight duration (500ms)
-          setTimeout(() => {
-            const headerLogo = document.getElementById('header-brand-logo');
-            if (headerLogo) {
-              headerLogo.style.opacity = '1';
-              headerLogo.style.transition = 'opacity 0.2s ease-in';
-            }
-            try { sessionStorage.setItem('eg_preloaded', 'true'); } catch (e) {}
-            setPhase('done');
-          }, 500);
-        }, 80);
+          doneTimer = setTimeout(finishPreloader, 450);
+        }, 60);
       }
     };
 
-    const animFrame = requestAnimationFrame(updateProgress);
+    animFrame = requestAnimationFrame(updateProgress);
 
     return () => {
-      cancelAnimationFrame(animFrame);
-      clearTimeout(timer);
+      cancelled = true;
+      if (animFrame) cancelAnimationFrame(animFrame);
+      clearTimeout(measureTimer);
+      clearTimeout(flyTimer);
+      clearTimeout(doneTimer);
       clearTimeout(safetyTimer);
       document.body.style.overflow = originalOverflow || '';
     };
-  }, []);
+  }, [isAdminRoute]);
 
-  if (isAdminRoute || phase === 'done') return null;
-
-  // Compute flight styles
-  const isFlying = phase === 'flying' && targetRect;
+  if (isAdminRoute || phase === 'idle' || phase === 'done') return null;
 
   return (
-    <aside 
-      className={`fixed inset-0 z-[9999] pointer-events-none select-none transition-opacity duration-700 ease-out ${
-        phase === 'flying' ? 'opacity-0' : 'opacity-100'
+    <div
+      className={`fixed inset-0 z-[9999] pointer-events-auto transition-opacity duration-500 flex flex-col items-center justify-center ${
+        phase === 'flying' ? 'bg-transparent pointer-events-none' : 'bg-[#FAF7F2]'
       }`}
-      style={{
-        backgroundColor: '#FAF7F2',
-      }}
-      aria-label="Website Loading"
+      aria-hidden="true"
+      aria-label="Loading EarthGlaze"
     >
-      {/* Ambient Botanical Radial Halo */}
-      <div 
-        className="absolute inset-0 pointer-events-none"
-        style={{
-          background: 'radial-gradient(circle at center, rgba(230, 244, 233, 0.85) 0%, rgba(250, 247, 242, 0.98) 70%)',
-        }}
-        aria-hidden="true"
+      <div
+        className={`absolute inset-0 bg-[#FAF7F2] transition-opacity duration-500 ease-out pointer-events-none ${
+          phase === 'flying' ? 'opacity-0' : 'opacity-100'
+        }`}
       />
 
-      {/* Floating Transition Logo Container */}
-      <div
-        ref={preloaderLogoRef}
-        style={
-          isFlying
-            ? {
-                position: 'fixed',
-                top: `${targetRect.top}px`,
-                left: `${targetRect.left}px`,
-                width: `${targetRect.width}px`,
-                height: `${targetRect.height}px`,
-                transform: 'none',
-                transition: 'all 900ms cubic-bezier(0.16, 1, 0.3, 1)',
-                zIndex: 10000,
-                pointerEvents: 'none',
-              }
-            : logoCoords
-            ? {
-                position: 'fixed',
-                top: `${logoCoords.top}px`,
-                left: `${logoCoords.left}px`,
-                width: `${logoCoords.width}px`,
-                height: `${logoCoords.height}px`,
-                transform: 'none',
-                transition: 'none',
-                zIndex: 10000,
-                pointerEvents: 'none',
-              }
-            : {
-                position: 'fixed',
-                top: '50%',
-                left: '50%',
-                transform: 'translate(-50%, -50%)',
-                width: '210px',
-                height: '70px',
-                zIndex: 10000,
-                pointerEvents: 'none',
-              }
-        }
-        className="flex items-center justify-center pointer-events-none"
-      >
+      {phase === 'center' && (
+        <div className="relative z-10 flex flex-col items-center justify-center space-y-6 animate-fadeIn">
+          <div ref={preloaderLogoRef} className="relative flex items-center justify-center p-2">
+            <img
+              src="/assets/earthglaze-logo-hd.png"
+              alt="EarthGlaze Logo"
+              className="h-24 sm:h-28 md:h-32 w-auto object-contain drop-shadow-[0_12px_28px_rgba(30,59,43,0.12)] animate-pulse-slow"
+            />
+          </div>
+
+          <div className="w-48 sm:w-56 flex flex-col items-center space-y-2.5">
+            <div className="w-full h-1 bg-[#E8DEC8]/70 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-[#235327] via-[#1E3B2B] to-[#C28328] rounded-full transition-all duration-100 ease-out"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-serif uppercase tracking-[0.25em] text-[#1E3B2B]/80 font-semibold">
+                Pure Botanicals
+              </span>
+              <span className="text-[10px] font-mono text-[#235327] font-bold">
+                {progress}%
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {phase === 'flying' && logoCoords && targetRect && (
         <img
           src="/assets/earthglaze-logo-hd.png"
-          alt="EarthGlaze Logo"
-          className={`w-full h-full object-contain filter drop-shadow-[0_4px_16px_rgba(22,61,38,0.15)] transition-transform duration-500 ${
-            phase === 'center' ? 'scale-100 animate-pulse' : 'scale-100'
-          }`}
+          alt="EarthGlaze"
+          className="fixed z-[10000] object-contain pointer-events-none"
+          style={{
+            top: targetRect.top,
+            left: targetRect.left,
+            width: targetRect.width,
+            height: targetRect.height,
+            transition: 'all 0.55s cubic-bezier(0.22, 1, 0.36, 1)',
+          }}
         />
-      </div>
+      )}
 
-      {/* Center Branding Content (Tagline & Progress Bar) - Fades out before flight */}
-      <div 
-        className={`fixed top-1/2 left-1/2 -translate-x-1/2 translate-y-12 sm:translate-y-14 flex flex-col items-center justify-center pointer-events-none transition-all duration-400 ${
-          phase === 'flying' ? 'opacity-0 scale-95' : 'opacity-100 scale-100'
-        }`}
-      >
-        {/* Botanical Tagline */}
-        <div className="mt-4 text-[11px] sm:text-xs font-semibold tracking-[0.24em] text-[#2D5A3C] uppercase flex items-center gap-2">
-          <span>Pure</span>
-          <span className="w-1 h-1 rounded-full bg-[#C28328]"></span>
-          <span>Botanical</span>
-          <span className="w-1 h-1 rounded-full bg-[#C28328]"></span>
-          <span>Artisanal</span>
-        </div>
+      {phase === 'flying' && (!logoCoords || !targetRect) && (
+        <img
+          src="/assets/earthglaze-logo-hd.png"
+          alt="EarthGlaze"
+          className="h-24 w-auto object-contain opacity-0 transition-opacity duration-300"
+        />
+      )}
 
-        {/* Minimalist Botanical Progress Bar */}
-        <div className="w-36 sm:w-44 h-1 bg-[#E2ECE3] rounded-full overflow-hidden mt-3 shadow-inner">
-          <div 
-            className="h-full bg-gradient-to-r from-[#163D26] via-[#2A6B3D] to-[#C28328] rounded-full transition-all duration-150 ease-out"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-      </div>
-    </aside>
+      <style jsx>{`
+        @keyframes pulse-slow {
+          0%, 100% { transform: scale(1); }
+          50% { transform: scale(1.03); }
+        }
+        .animate-pulse-slow {
+          animation: pulse-slow 2s ease-in-out infinite;
+        }
+      `}</style>
+    </div>
   );
 }

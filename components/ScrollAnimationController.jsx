@@ -12,10 +12,11 @@ export default function ScrollAnimationController() {
   const pathname = usePathname();
 
   useEffect(() => {
-    // Only run on client
     if (typeof window === 'undefined') return;
 
-    // Small delay to let DOM render fully after route changes
+    let observer = null;
+    const failsafeTimers = [];
+
     const timer = setTimeout(() => {
       const targets = document.querySelectorAll(
         'section:not(.no-auto-reveal), [data-reveal], .reveal-section, .page-header-banner, .animate-on-scroll'
@@ -28,46 +29,46 @@ export default function ScrollAnimationController() {
         return;
       }
 
-      const observer = new IntersectionObserver(
+      observer = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
             if (entry.isIntersecting) {
               entry.target.classList.add('section-entered');
-              observer.unobserve(entry.target);
+              observer?.unobserve(entry.target);
             }
           });
         },
         {
-          threshold: 0.06,
-          rootMargin: '0px 0px -40px 0px',
+          threshold: 0.05,
+          rootMargin: '0px 0px -20px 0px',
         }
       );
 
       targets.forEach((el, index) => {
-        // Initial setup for unrevealed state
         if (!el.classList.contains('section-entered')) {
           el.classList.add('section-reveal-init');
-          
-          // Check if already in viewport (e.g. above-the-fold hero)
           const rect = el.getBoundingClientRect();
-          if (rect.top < window.innerHeight * 0.88) {
-            // Slight stagger for top-of-page elements
-            setTimeout(() => {
-              el.classList.add('section-entered');
-            }, Math.min(index * 60, 240));
+          if (rect.top < window.innerHeight * 0.95) {
+            const t = setTimeout(() => el.classList.add('section-entered'), Math.min(index * 50, 200));
+            failsafeTimers.push(t);
             return;
           }
-
           observer.observe(el);
         }
       });
 
-      return () => {
-        observer.disconnect();
-      };
-    }, 60);
+      // Failsafe: ensure no section ever stays invisible after 1.2s
+      const globalFailsafe = setTimeout(() => {
+        targets.forEach((el) => el.classList.add('section-entered'));
+      }, 1200);
+      failsafeTimers.push(globalFailsafe);
+    }, 50);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      failsafeTimers.forEach(clearTimeout);
+      if (observer) observer.disconnect();
+    };
   }, [pathname]);
 
   return null;

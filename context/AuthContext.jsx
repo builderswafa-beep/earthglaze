@@ -11,42 +11,46 @@ export function AuthProvider({ children }) {
 
   // Load user on mount
   useEffect(() => {
+    let active = true;
     async function loadUser() {
-      if (typeof window === 'undefined') {
-        setLoading(false);
-        return;
-      }
-      const token = localStorage.getItem('earthglaze_token');
-      const savedUserStr = localStorage.getItem('earthglaze_user');
-      let cachedUser = null;
-      if (savedUserStr) {
-        try {
-          cachedUser = JSON.parse(savedUserStr);
-          setUser(cachedUser);
-        } catch (e) {}
-      }
+      try {
+        if (typeof window === 'undefined') return;
+        const token = localStorage.getItem('earthglaze_token');
+        const savedUserStr = localStorage.getItem('earthglaze_user');
+        let cachedUser = null;
+        if (savedUserStr) {
+          try {
+            cachedUser = JSON.parse(savedUserStr);
+            if (active) setUser(cachedUser);
+          } catch {}
+        }
 
-      if (token) {
-        try {
-          const res = await api.auth.me();
-          if (res && res.success && res.user) {
-            setUser(res.user);
-            localStorage.setItem('earthglaze_user', JSON.stringify(res.user));
-          } else {
-            localStorage.removeItem('earthglaze_token');
-            localStorage.removeItem('earthglaze_user');
-            setUser(null);
-          }
-        } catch (err) {
-          // Keep cached user if offline or network error
-          if (cachedUser) {
-            setUser(cachedUser);
+        if (token) {
+          try {
+            const res = await api.auth.me();
+            if (!active) return;
+            if (res && res.success && res.user) {
+              setUser(res.user);
+              localStorage.setItem('earthglaze_user', JSON.stringify(res.user));
+            } else if (res && (res.status === 401 || res.status === 403)) {
+              localStorage.removeItem('earthglaze_token');
+              localStorage.removeItem('earthglaze_user');
+              setUser(null);
+            }
+          } catch {
+            if (active && cachedUser) {
+              setUser(cachedUser);
+            }
           }
         }
+      } finally {
+        if (active) setLoading(false);
       }
-      setLoading(false);
     }
     loadUser();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = async (email, password) => {
